@@ -14,6 +14,6 @@ with sync_playwright() as p:
     g.click('dialog[open] button[value=ok]'); g.wait_for_timeout(200)
     g.evaluate("0")
     r['hiza']=g.evaluate("D.e[0].p.map(q=>q.slice(0,2).map(v=>+v.toFixed(6)))")
-    g.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());projeAyar()}"); g.locator('dialog[open] select').select_option('ED50/30/3'); g.click('dialog[open] button[value=ok]')
+    g.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());projeAyar()}"); g.locator('dialog[open] select').select_option('ED50/30/3'); g.click('dialog[open] button[value=ok]'); g.wait_for_function('!!D.ayar')
     r['ayar']=g.evaluate("()=>{add({t:'P',p:[[0,0,0]]});step(hist,redo);return D.ayar.sistem}")
     print(r,err); assert not err and r=={'boy':[3,4,3],'n':5,'hiza':[[10,10],[10,12]],'ayar':'ED50/30/3'}

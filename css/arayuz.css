@@ -1,0 +1,110 @@
+header {
+  box-shadow: 0 2px 10px #0002;
+  position: relative;
+  z-index: 10;
+  gap: 6px;
+}
+header b {
+  letter-spacing: 0.4px;
+}
+button {
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    transform 0.1s,
+    box-shadow 0.15s;
+}
+button:active {
+  transform: scale(0.94);
+}
+button:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--vg);
+  outline-offset: 1px;
+}
+#rail button:hover,
+#yan button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px #0003;
+}
+details > div,
+#sag,
+dialog[open] {
+  border-radius: 8px;
+  box-shadow: 0 14px 36px #0005;
+  animation: ac 0.16s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+details > div button {
+  border-radius: 5px;
+}
+dialog {
+  overflow: hidden auto;
+}
+dialog h3 {
+  cursor: move;
+  user-select: none;
+  touch-action: none;
+}
+dialog::backdrop {
+  background: #0004;
+  backdrop-filter: blur(2px);
+}
+@keyframes ac {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+}
+.ly {
+  border-radius: 5px;
+  transition: background 0.15s;
+}
+.ly:hover {
+  background: var(--bg);
+}
+.ly.on {
+  box-shadow: inset 3px 0 var(--vg);
+}
+#secim {
+  position: absolute;
+  pointer-events: none;
+  border: 1px solid #2f8fff;
+  background: #2f8fff22;
+  z-index: 2;
+}
+#secim.kesen {
+  border: 1px dashed #2bbf6a;
+  background: #2bbf6a22;
+}
+#durum {
+  display: flex;
+  gap: 3px;
+}
+#durum button {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.6;
+}
+#durum button.on {
+  opacity: 1;
+}
+#ayar {
+  width: 340px;
+}
+#ayar label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+#ayar input,
+#ayar select {
+  display: inline-block;
+  width: 150px;
+  margin: 0;
+}
+.sakin * {
+  animation: none !important;
+  transition: none !important;
+}

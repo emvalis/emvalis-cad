@@ -1,0 +1,266 @@
+:root {
+  --bg: #d9dde1;
+  --pn: #eef0f2;
+  --cz: #aeb6bd;
+  --tx: #111a22;
+  --vg: #1f6fc4;
+  --cv: #fff;
+  color-scheme: light;
+}
+:root[data-tema='koyu'] {
+  --bg: #1d2126;
+  --pn: #2a2f36;
+  --cz: #444c56;
+  --tx: #e8ecf0;
+  --vg: #4a9be8;
+  --cv: #000;
+  color-scheme: dark;
+}
+body {
+  background: var(--bg);
+  color: var(--tx);
+  font-size: 12.5px;
+}
+header,
+#cmd,
+aside {
+  background: var(--pn);
+  border-color: var(--cz);
+}
+header {
+  padding: 2px 8px;
+}
+header b,
+header b::before {
+  font-size: 13px;
+}
+header b::before {
+  background: var(--vg);
+  width: 9px;
+  height: 9px;
+}
+button {
+  background: var(--pn);
+  color: var(--tx);
+  border-radius: 3px;
+  border-color: var(--cz);
+}
+button:hover {
+  transform: none;
+  background: var(--bg);
+}
+button.on {
+  background: var(--vg);
+  color: #fff;
+}
+input,
+dialog select,
+.ly input {
+  background: var(--cv);
+  color: var(--tx);
+  border-radius: 2px;
+}
+summary,
+.ly.on,
+details[open] summary,
+summary:hover {
+  border-radius: 2px;
+  background: transparent;
+}
+summary:hover,
+details[open] summary,
+.ly.on {
+  background: var(--bg);
+}
+details > div,
+#sag,
+#sonuc,
+dialog {
+  background: var(--pn);
+  color: var(--tx);
+  border-radius: 3px;
+  box-shadow: 0 6px 18px #0005;
+}
+details > div button:hover,
+#sag button:hover {
+  background: var(--vg);
+  color: #fff;
+}
+#rail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px 6px;
+  border: 0;
+  border-bottom: 1px solid var(--cz);
+  background: var(--pn);
+}
+#rail button {
+  width: 30px;
+  height: 28px;
+  padding: 4px;
+  border-color: transparent;
+}
+#rail button:hover {
+  border-color: var(--vg);
+}
+#rail svg {
+  width: 19px;
+  height: 19px;
+}
+#rail i {
+  width: 1px;
+  background: var(--cz);
+  margin: 2px 5px;
+}
+aside {
+  order: -1;
+  width: 190px;
+  border: 0;
+  border-right: 1px solid var(--cz);
+  padding: 4px;
+}
+.ly {
+  padding: 1px 3px;
+}
+canvas {
+  background: var(--cv);
+  cursor: none;
+  animation: none;
+}
+#yuzen {
+  display: none;
+}
+#cmd {
+  border-top: 1px solid var(--cz);
+  padding: 3px 8px;
+}
+#in {
+  font-family: Consolas, monospace;
+}
+.art {
+  position: absolute;
+  pointer-events: none;
+  background: #8a949e;
+  opacity: 0.6;
+  display: none;
+}
+#beta {
+  background: #ffd34d;
+  color: #222;
+  border-color: #8a6500;
+  border-radius: 3px;
+}
+@media (max-width: 700px) {
+  aside {
+    width: 110px;
+  }
+  canvas {
+    cursor: crosshair;
+  }
+}
+details > div {
+  padding: 3px;
+  min-width: 250px;
+}
+details > div button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 10px;
+}
+details > div button::after {
+  content: attr(data-k);
+  margin-left: auto;
+  opacity: 0.55;
+  font-size: 11px;
+}
+details svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+details hr {
+  border: 0;
+  border-top: 1px solid var(--cz);
+  margin: 3px 6px;
+}
+#yan {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 3px;
+  background: var(--pn);
+  border-left: 1px solid var(--cz);
+}
+#yan button {
+  width: 30px;
+  height: 30px;
+  padding: 5px;
+  border-color: transparent;
+}
+#yan button:hover {
+  border-color: var(--vg);
+}
+#yan svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+.baslik {
+  font-weight: 600;
+  padding: 3px 6px;
+  margin: -4px -4px 6px;
+  border-bottom: 1px solid var(--cz);
+  background: var(--bg);
+}
+dialog {
+  padding: 0 14px 14px;
+  min-width: 320px;
+}
+dialog h3 {
+  font-size: 13px;
+  margin: 0 -14px 10px;
+  padding: 7px 14px;
+  background: var(--vg);
+  color: #fff;
+}
+dialog label {
+  margin: 6px 0;
+}
+dialog button {
+  padding: 4px 14px;
+  margin-top: 6px;
+}
+#sonuc {
+  position: static;
+  width: auto;
+  max-height: 110px;
+  border-radius: 0;
+  box-shadow: none;
+  border-width: 1px 0 0;
+  padding: 3px 8px;
+  animation: none;
+}
+#sonuc pre {
+  margin-top: 3px;
+  font-family: Consolas, monospace;
+  font-size: 12px;
+}
+#sonuc button {
+  padding: 1px 8px;
+}
+#in::-webkit-search-cancel-button {
+  display: none;
+}
+#in:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 40px var(--cv) inset;
+  -webkit-text-fill-color: var(--tx);
+}

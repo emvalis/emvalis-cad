@@ -15,7 +15,7 @@ with sync_playwright() as p:
             for n in noktalar:
                 x,y=pg.evaluate('n=>{const[a,b]=S(n),r=cv.getBoundingClientRect();return[r.x+a,r.y+b]}',list(n));pg.mouse.click(x,y);pg.wait_for_timeout(60)
             pg.evaluate('()=>finish()')
-            out[t]=pg.evaluate('()=>JSON.stringify([D,log,pts,sel.size,view,tool])');assert not err,(d,t,err);pg.close()
+            out[t]=pg.evaluate('()=>JSON.stringify([D,log,pts,sel.size,view,tool],(k,v)=>k=="id"||k=="surum"?undefined:v)');assert not err,(d,t,err);pg.close()
         res.append(out)
 fark=[t for t in SENARYO if res[0][t]!=res[1][t]]
 bos=[t for t,v in res[1].items() if json.loads(v)[0]['e'][0]['p'][2]==[40,40,0] and len(json.loads(v)[0]['e'])==2 and not json.loads(v)[1] and json.loads(v)[4]=={'y':50,'x':40,'k':6} and not json.loads(v)[3]]

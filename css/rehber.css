@@ -1,0 +1,326 @@
+[hidden] {
+  display: none !important;
+}
+#kart {
+  position: absolute;
+  left: 244px;
+  top: 12px;
+  z-index: 3;
+  width: 230px;
+  padding: 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--pn) 92%, transparent);
+  border: 1px solid var(--cz);
+  box-shadow: 0 12px 30px #0004;
+  animation: ac 0.2s;
+}
+#kart b {
+  font-size: 13px;
+  color: var(--vg);
+}
+#kart ol {
+  margin: 8px 0;
+  padding-left: 20px;
+  line-height: 1.8;
+}
+#kart li {
+  opacity: 0.45;
+}
+#kart li.simdi {
+  opacity: 1;
+  font-weight: 600;
+}
+#kart li.bitti {
+  text-decoration: line-through;
+}
+#kart > div {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+#kart button,
+#secbar button {
+  border-radius: 8px;
+}
+#kart .ana {
+  background: var(--vg);
+  color: #fff;
+  border-color: var(--vg);
+}
+#secbar {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  translate: -30% 0;
+  z-index: 3;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 6px 10px;
+  max-width: 65%;
+  overflow-x: auto;
+  white-space: nowrap;
+  border-radius: 30px;
+  background: var(--pn);
+  border: 1px solid var(--cz);
+  box-shadow: 0 12px 30px #0005;
+  animation: ac 0.2s;
+}
+#secbar b {
+  margin: 0 6px;
+  color: var(--vg);
+}
+#olcu {
+  position: absolute;
+  pointer-events: none;
+  z-index: 4;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: #111c;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+}
+#bildirim {
+  position: fixed;
+  left: 50%;
+  bottom: 64px;
+  translate: -50% 16px;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 20;
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: #111827;
+  color: #fff;
+  box-shadow: 0 10px 30px #0006;
+  transition: 0.25s;
+}
+#bildirim.goster {
+  opacity: 1;
+  translate: -50% 0;
+}
+#palet {
+  width: min(520px, 92vw);
+  min-width: 0;
+  padding: 10px;
+  margin-top: 12vh;
+}
+#palet input {
+  width: 100%;
+  padding: 11px 14px;
+  font-size: 14px;
+}
+#palet > div {
+  max-height: 46vh;
+  overflow: auto;
+  margin-top: 8px;
+}
+#palet button {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  border: 0;
+  margin: 0;
+  padding: 8px 10px;
+  background: none;
+  color: var(--tx);
+}
+#palet button.on,
+#palet button:hover {
+  background: var(--vg);
+  color: #fff;
+}
+#palet svg {
+  width: 17px;
+  height: 17px;
+}
+#palet small {
+  margin-left: auto;
+  opacity: 0.6;
+}
+#sagust .ara {
+  border: 1px solid var(--cz);
+}
+#kirli {
+  color: #f59e0b;
+  white-space: nowrap;
+  font-size: 11.5px;
+}
+@media (max-width: 900px) {
+  #kart {
+    left: 140px;
+    width: 190px;
+  }
+  #secbar {
+    left: 30%;
+  }
+}
+#islem {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  height: 36px;
+  padding: 0 10px;
+  overflow-x: auto;
+  white-space: nowrap;
+  background: var(--pn);
+  border-bottom: 1px solid var(--cz);
+}
+#islem #kart {
+  position: static;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: auto;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: none;
+  animation: none;
+}
+#islem #kart ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#islem #kart li {
+  display: none;
+}
+#islem #kart li.simdi {
+  display: block;
+}
+#islem #secbar {
+  position: static;
+  translate: none;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: none;
+}
+#islem button {
+  padding: 2px 10px;
+}
+#cmd #hint {
+  display: none;
+}
+.soru {
+  width: min(360px, 92vw);
+}
+.soru p {
+  white-space: pre-line;
+  margin-bottom: 8px;
+}
+.soru input {
+  width: 100%;
+  padding: 9px;
+}
+.soru div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 8px;
+}
+.soru button[value='ok'],
+#rapor #ryaz {
+  background: var(--vg);
+  color: #fff;
+}
+#rapor {
+  width: min(760px, 94vw);
+}
+.yaprak {
+  background: #fff;
+  color: #111;
+  border-radius: 8px;
+  padding: 16px;
+  max-height: 60vh;
+  overflow: auto;
+}
+.yaprak table,
+.rapor table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8px 0;
+}
+.yaprak td,
+.yaprak th,
+.rapor td,
+.rapor th {
+  border: 1px solid #555;
+  padding: 3px 8px;
+  text-align: right;
+}
+.kroki {
+  display: block;
+  width: 100%;
+  max-height: 110mm;
+}
+.yaprak .kroki,
+.rapor .kroki {
+  fill: none;
+  stroke: #111;
+  stroke-width: 0.4;
+}
+.kroki text {
+  fill: #111 !important;
+  stroke: none !important;
+  font-size: 3.5px !important;
+}
+@media print {
+  .rapor table {
+    break-before: auto !important;
+  }
+  .rapor {
+    font: 11px sans-serif;
+  }
+}
+@media print {
+  #pafta,
+  #pafta * {
+    color: #000 !important;
+  }
+}
+
+/* Tabaka yöneticisi */
+#tyon {
+  width: min(640px, 94vw);
+}
+#tyon .arac {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+#tyon .liste {
+  max-height: 50vh;
+  overflow: auto;
+  margin-bottom: 8px;
+}
+#tyon table {
+  width: 100%;
+  border-collapse: collapse;
+}
+#tyon th,
+#tyon td {
+  text-align: left;
+  padding: 4px 6px;
+  border-bottom: 1px solid #8884;
+}
+#tyon input {
+  display: inline;
+  width: auto;
+}
+.lygrup {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-weight: 600;
+  padding: 6px 4px 2px;
+}
+.ly.don {
+  opacity: 0.45;
+}

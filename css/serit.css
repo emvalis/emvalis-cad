@@ -1,0 +1,355 @@
+:root {
+  --bg: #e6ebf2;
+  --pn: #f8fafc;
+  --cz: #d5dde8;
+  --tx: #172033;
+  --vg: #2563eb;
+  --cv: #fff;
+  --yz: #fff;
+}
+:root[data-tema='koyu'] {
+  --bg: #0b1019;
+  --pn: #121a27;
+  --cz: #233044;
+  --tx: #e5edf8;
+  --vg: #38bdf8;
+  --cv: #05080d;
+  --yz: #1a2536;
+}
+body {
+  font:
+    12.5px Inter,
+    'Segoe UI',
+    system-ui,
+    sans-serif;
+}
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+header {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 12px 0;
+  border: 0;
+  background: var(--pn);
+  box-shadow: none;
+}
+header b {
+  font-size: 15px;
+  margin: 0 0 5px;
+  white-space: nowrap;
+}
+header b::before {
+  width: 11px;
+  height: 11px;
+  background: linear-gradient(135deg, var(--vg), #818cf8);
+  box-shadow: 0 0 12px var(--vg);
+}
+#hizli,
+#sagust {
+  display: flex;
+  gap: 2px;
+  padding-bottom: 5px;
+}
+#sagust {
+  margin-left: auto;
+}
+#hizli button,
+#sagust button {
+  border: 0;
+  background: none;
+  border-radius: 7px;
+  padding: 5px 9px;
+  white-space: nowrap;
+}
+#hizli svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+#hizli button:hover,
+#sagust button:hover {
+  background: var(--bg);
+}
+#sekmeler {
+  display: flex;
+  align-self: flex-end;
+  overflow-x: auto;
+}
+#sekmeler button {
+  border: 0;
+  background: none;
+  border-radius: 9px 9px 0 0;
+  padding: 8px 16px;
+  opacity: 0.65;
+  position: relative;
+}
+#sekmeler button::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--vg);
+  transform: scaleX(0);
+  transition: transform 0.25s;
+}
+#sekmeler button:hover {
+  opacity: 1;
+}
+#sekmeler button.etkin {
+  opacity: 1;
+  background: var(--yz);
+  font-weight: 600;
+}
+#sekmeler button.etkin::after {
+  transform: scaleX(1);
+}
+#serit {
+  display: flex;
+  flex: none;
+  overflow-x: auto;
+  background: var(--yz);
+  border-bottom: 1px solid var(--cz);
+  box-shadow: 0 8px 20px #0002;
+  padding: 6px 6px 3px;
+  z-index: 4;
+  min-height: 92px;
+}
+.grup {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0 10px;
+  border-right: 1px solid var(--cz);
+}
+.grup > div {
+  display: flex;
+  gap: 3px;
+}
+.grup small {
+  text-align: center;
+  opacity: 0.5;
+  font-size: 10.5px;
+  padding-top: 2px;
+  white-space: nowrap;
+}
+.kucukler {
+  display: grid;
+  grid-template-rows: repeat(3, 22px);
+  grid-auto-flow: column;
+  gap: 1px 4px;
+  align-content: start;
+}
+#serit button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--tx);
+  border-radius: 8px;
+  white-space: nowrap;
+  padding: 1px 8px;
+  animation: gir 0.28s calc(var(--i) * 18ms) backwards;
+}
+#serit button svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+#serit button[data-buyuk] {
+  flex-direction: column;
+  justify-content: center;
+  min-width: 58px;
+  height: 68px;
+  padding: 4px 7px;
+}
+#serit button[data-buyuk] svg {
+  width: 27px;
+  height: 27px;
+  color: var(--vg);
+  transition: transform 0.2s;
+}
+#serit button:hover {
+  background: color-mix(in srgb, var(--vg) 14%, transparent);
+  border-color: color-mix(in srgb, var(--vg) 45%, transparent);
+}
+#serit button[data-buyuk]:hover svg {
+  transform: translateY(-2px) scale(1.1);
+}
+#serit button.on {
+  background: var(--vg);
+  color: #fff;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--vg) 50%, transparent);
+}
+#serit button.on svg {
+  color: #fff;
+}
+@keyframes gir {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+main {
+  background: var(--cv);
+}
+aside {
+  width: 232px;
+  background: var(--pn);
+  padding: 0 8px 8px;
+  border-color: var(--cz);
+}
+.baslik {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 -8px 8px;
+  padding: 10px 12px;
+  background: none;
+}
+.baslik svg {
+  width: 16px;
+  height: 16px;
+  color: var(--vg);
+}
+#addly {
+  width: 100%;
+  padding: 7px;
+  border: 1px dashed var(--cz);
+  border-radius: 8px;
+  margin-bottom: 6px;
+  background: none;
+}
+#addly:hover {
+  border-color: var(--vg);
+  color: var(--vg);
+}
+.ly {
+  gap: 8px;
+  padding: 5px 8px;
+  margin: 2px 0;
+  border-radius: 8px;
+}
+.ly.on {
+  background: color-mix(in srgb, var(--vg) 16%, transparent);
+}
+.ly input[type='color'] {
+  background: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.ly input[type='checkbox'] {
+  accent-color: var(--vg);
+}
+.ly button {
+  border: 0;
+  background: none;
+  padding: 2px;
+  opacity: 0.6;
+}
+.ly button svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+#info {
+  padding: 10px;
+  margin-top: 10px;
+  background: var(--yz);
+  border: 1px solid var(--cz);
+  border-radius: 10px;
+  line-height: 1.7;
+  font-variant-numeric: tabular-nums;
+}
+#yan {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  border: 1px solid var(--cz);
+  border-radius: 12px;
+  padding: 4px;
+  box-shadow: 0 8px 24px #0004;
+  background: var(--pn);
+  z-index: 3;
+}
+#yan button {
+  border-radius: 8px;
+}
+#cmd {
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--pn);
+}
+#hint {
+  color: var(--vg);
+  font-weight: 600;
+  min-width: 190px;
+}
+#in {
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: var(--yz);
+}
+#in:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--vg) 30%, transparent);
+}
+#durum button {
+  border-radius: 20px;
+  padding: 3px 11px;
+}
+#beta {
+  margin: 0;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+#bos {
+  color: var(--tx);
+}
+#bos h2 {
+  font-size: 30px;
+  background: linear-gradient(90deg, var(--vg), #a78bfa);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+#bos button {
+  border-radius: 10px;
+  border-color: var(--cz);
+  background: var(--pn);
+}
+dialog[open],
+#sag {
+  border-radius: 14px;
+}
+dialog h3 {
+  background: linear-gradient(90deg, #2563eb, #4f46e5);
+}
+dialog button,
+dialog input,
+dialog select {
+  border-radius: 8px;
+}
+@media (max-width: 900px) {
+  #hizli,
+  #beta,
+  #hint {
+    display: none;
+  }
+  header {
+    flex-wrap: wrap;
+  }
+  aside {
+    width: 130px;
+  }
+}

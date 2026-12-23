@@ -1,0 +1,242 @@
+:root {
+  --bg: #0b1118;
+  --pn: #121b26;
+  --cz: #233244;
+  --tx: #e6eef7;
+  --vg: #2dd4bf;
+  color-scheme: dark;
+}
+body {
+  background: var(--bg);
+  color: var(--tx);
+}
+header,
+#cmd {
+  background: linear-gradient(180deg, #162231, #101923);
+  border-color: var(--cz);
+  padding: 6px 12px;
+}
+header b {
+  color: var(--tx);
+  font-size: 17px;
+  letter-spacing: 0.3px;
+}
+header b::before {
+  content: '';
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  background: var(--vg);
+  transform: rotate(45deg);
+  border-radius: 3px;
+}
+button,
+input {
+  color: var(--tx);
+}
+button {
+  background: #1a2735;
+  border: 1px solid var(--cz);
+  border-radius: 8px;
+  transition: 0.18s;
+}
+button:hover {
+  border-color: var(--vg);
+  transform: translateY(-1px);
+}
+button.on {
+  background: var(--vg);
+  color: #052b27;
+}
+input {
+  background: #0d151e;
+  border: 1px solid var(--cz);
+  border-radius: 8px;
+}
+input:focus,
+select:focus {
+  outline: 2px solid var(--vg);
+}
+#beta {
+  background: #3a2e0c;
+  border-color: #a88614;
+  color: #ffd969;
+  border-radius: 20px;
+  font-size: 12px;
+}
+#tools {
+  display: none;
+}
+summary {
+  border-radius: 8px;
+  transition: 0.18s;
+}
+summary:hover,
+details[open] summary,
+.ly.on {
+  background: #1f3242;
+  border-radius: 8px;
+}
+details > div,
+#sag,
+#sonuc,
+dialog {
+  background: #141f2c;
+  color: var(--tx);
+  border: 1px solid var(--cz);
+  border-radius: 12px;
+  box-shadow: 0 18px 50px #000a;
+  animation: gel 0.18s ease-out;
+}
+details > div {
+  padding: 6px;
+}
+details > div button,
+#sag button {
+  background: none;
+  border: 0;
+}
+details > div button:hover,
+#sag button:hover {
+  background: #1f3a45;
+  transform: translateX(3px);
+}
+dialog::backdrop {
+  background: #0008;
+  backdrop-filter: blur(4px);
+}
+dialog h3 {
+  margin-bottom: 8px;
+}
+@keyframes gel {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+#rail {
+  display: grid;
+  grid-template-columns: repeat(2, 42px);
+  gap: 6px;
+  align-content: start;
+  padding: 8px;
+  background: var(--pn);
+  border-right: 1px solid var(--cz);
+  overflow: auto;
+}
+#rail button {
+  width: 42px;
+  height: 42px;
+  padding: 9px;
+  font-size: 0;
+}
+#rail svg,
+#yuzen svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+aside {
+  order: 3;
+  background: var(--pn);
+  border: 0;
+  border-left: 1px solid var(--cz);
+  width: 220px;
+}
+#info {
+  border-color: var(--cz);
+}
+canvas {
+  background: radial-gradient(circle at 50% 40%, #132030, #090e14);
+  animation: gel 0.4s;
+}
+main {
+  position: relative;
+}
+#yuzen {
+  position: absolute;
+  left: 112px;
+  top: 12px;
+  display: flex;
+  gap: 6px;
+}
+#yuzen button {
+  padding: 8px 12px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  background: #141f2cdd;
+  backdrop-filter: blur(8px);
+}
+#bos {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  text-align: center;
+  width: min(440px, 70%);
+  animation: gel 0.5s;
+}
+#bos[hidden] {
+  display: none;
+}
+#bos h2 {
+  font-size: 26px;
+  margin-bottom: 6px;
+}
+#bos p {
+  opacity: 0.65;
+  margin-bottom: 18px;
+}
+#bos button {
+  padding: 11px 16px;
+  margin: 4px;
+}
+.kart {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 10px 0;
+}
+.kart button {
+  height: 62px;
+}
+dialog select {
+  background: #0d151e;
+  color: var(--tx);
+  border: 1px solid var(--cz);
+  border-radius: 8px;
+  padding: 6px;
+  margin: 0 4px;
+}
+#harita {
+  width: min(520px, 94vw);
+}
+@media (max-width: 700px) {
+  #rail {
+    grid-template-columns: 36px;
+    padding: 4px;
+  }
+  #rail button {
+    width: 36px;
+    height: 36px;
+    padding: 6px;
+  }
+  aside {
+    width: 120px;
+  }
+  #yuzen {
+    left: 52px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

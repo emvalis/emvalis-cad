@@ -1,0 +1,286 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  display: flex;
+  flex-direction: column;
+  font:
+    13px 'Segoe UI',
+    system-ui,
+    sans-serif;
+  background: #dfe3e6;
+  color: #17232b;
+  overflow: hidden;
+}
+header,
+#tools,
+#cmd {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 4px 8px;
+  border-bottom: 1px solid #aab4ba;
+  flex-wrap: wrap;
+}
+header b {
+  color: #0b5c66;
+  font-size: 15px;
+  margin-right: 10px;
+}
+#beta {
+  margin-left: auto;
+  background: #ffd34d;
+  border: 1px solid #8a6500;
+  padding: 2px 8px;
+  font-weight: 600;
+}
+button {
+  font: inherit;
+  padding: 3px 8px;
+  background: #f6f7f8;
+  border: 1px solid #98a4ab;
+  border-radius: 3px;
+  cursor: pointer;
+  color: inherit;
+}
+button.on {
+  background: #0b5c66;
+  color: #fff;
+}
+main {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+aside {
+  width: 200px;
+  padding: 8px;
+  border-right: 1px solid #aab4ba;
+  overflow: auto;
+}
+canvas {
+  flex: 1;
+  min-width: 0;
+  background: #101a22;
+  cursor: crosshair;
+  touch-action: none;
+}
+.ly {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  padding: 3px;
+}
+.ly.on {
+  background: #bcd8db;
+}
+.ly span {
+  flex: 1;
+  cursor: pointer;
+}
+input[type='color'] {
+  width: 22px;
+  height: 18px;
+  border: 0;
+  padding: 0;
+  background: none;
+}
+#info {
+  margin-top: 12px;
+  white-space: pre-line;
+  border-top: 1px solid #aab4ba;
+  padding-top: 8px;
+}
+#in {
+  flex: 1;
+  font: inherit;
+  padding: 4px;
+  min-width: 120px;
+}
+#xy {
+  min-width: 230px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 600px) {
+  aside {
+    width: 130px;
+  }
+}
+#hesap {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: 4px 8px;
+  border-bottom: 1px solid #aab4ba;
+}
+dialog {
+  margin: auto;
+  padding: 16px;
+  border: 1px solid #98a4ab;
+  min-width: 280px;
+}
+dialog label {
+  display: block;
+  margin: 8px 0;
+}
+dialog input,
+dialog select {
+  display: block;
+  width: 100%;
+  padding: 4px;
+}
+dialog button {
+  margin-right: 6px;
+}
+#araclar,
+#parsel,
+#cikti {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: 4px 8px;
+  border-bottom: 1px solid #aab4ba;
+}
+#pafta {
+  display: none;
+}
+@media print {
+  body {
+    display: block;
+    height: auto;
+    overflow: visible;
+    background: #fff;
+  }
+  body > * {
+    display: none !important;
+  }
+  body > #pafta {
+    display: block !important;
+  }
+  #pafta svg {
+    fill: none;
+    stroke: #000;
+    stroke-width: 0.2;
+  }
+  #pafta text {
+    fill: #000;
+    stroke: none;
+    font-size: 2.5px;
+  }
+  table {
+    break-before: page;
+    border-collapse: collapse;
+  }
+  td,
+  th {
+    border: 1px solid #000;
+    padding: 2px 8px;
+  }
+}
+nav {
+  display: flex;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+details {
+  position: relative;
+}
+summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 4px 9px;
+}
+summary:hover,
+details[open] summary {
+  background: #bcd8db;
+}
+details > div {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 5;
+  background: #fff;
+  border: 1px solid #98a4ab;
+  min-width: 210px;
+  max-height: 70vh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+details > div button {
+  border: 0;
+  text-align: left;
+  border-radius: 0;
+  padding: 7px 12px;
+  background: #fff;
+}
+details > div button:hover {
+  background: #bcd8db;
+}
+details > div button.on {
+  background: #0b5c66;
+}
+@media (max-width: 600px) {
+  nav {
+    position: relative;
+    width: 100%;
+  }
+  details {
+    position: static;
+  }
+}
+#sag {
+  position: fixed;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid #98a4ab;
+  min-width: 180px;
+}
+#sag[hidden] {
+  display: none;
+}
+#sag button {
+  border: 0;
+  text-align: left;
+  background: #fff;
+}
+#sag button:hover {
+  background: #bcd8db;
+}
+#sonuc {
+  position: fixed;
+  right: 8px;
+  bottom: 44px;
+  width: min(340px, 92vw);
+  max-height: 45vh;
+  overflow: auto;
+  background: #fff;
+  border: 1px solid #98a4ab;
+  padding: 8px;
+  z-index: 8;
+}
+#sonuc[hidden] {
+  display: none;
+}
+#sonuc div {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+#sonuc b {
+  flex: 1;
+}
+#sonuc pre {
+  white-space: pre-wrap;
+  margin-top: 8px;
+  font: inherit;
+  user-select: text;
+}
