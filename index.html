@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Emvalis CAD (Beta)</title>
+    <link rel="stylesheet" href="css/temel.css" />
+    <link rel="stylesheet" href="css/tema.css" />
+    <link rel="stylesheet" href="css/klasik.css" />
+    <link rel="stylesheet" href="css/arayuz.css" />
+    <link rel="stylesheet" href="css/serit.css" />
+    <link rel="stylesheet" href="css/rehber.css" />
+  </head>
+  <body>
+    <header>
+      <b>Emvalis CAD</b>
+      <button id="new">Yeni</button><button id="open">Aç / içe aktar</button
+      ><button id="save">Projeyi kaydet</button><button id="dxf">DXF ver</button
+      ><button id="ncn">NCN ver</button>
+      <input type="file" id="file" accept=".emv,.json,.dxf,.ncn,.txt" hidden />
+      <span id="beta">Beta sürüm, test edilmedi. Resmî işte kullanmayın.</span>
+    </header>
+    <div id="tools"></div>
+    <main>
+      <aside>
+        <button id="addly">Tabaka ekle</button>
+        <div id="layers"></div>
+        <div id="info"></div>
+      </aside>
+      <canvas id="cv"></canvas>
+    </main>
+    <div id="cmd">
+      <span id="hint"></span
+      ><input
+        id="in"
+        placeholder="Y,X[,Z]  |  @dY,dX  |  mesafe<semt(grad)"
+        autocomplete="off"
+      /><span id="xy"></span>
+    </div>
+    <script src="js/arayuz/pencere.js"></script>
+    <script src="js/cekirdek/kayit.js"></script>
+    <script src="js/cekirdek/indeks.js"></script>
+    <script src="js/cekirdek/cad.js"></script>
+    <script src="js/cekirdek/yakalama.js"></script>
+    <script src="js/cekirdek/dxf-oku.js"></script>
+    <script src="js/hesap/hesap.js"></script>
+    <script src="js/harita/donusum.js"></script>
+    <script src="js/harita/altlik.js"></script>
+    <script src="js/araclar/cizim-araclari.js"></script>
+    <script src="js/araclar/arazi.js"></script>
+    <script src="js/arayuz/menu-kisayol.js"></script>
+    <script src="js/araclar/ozellikler.js"></script>
+    <script src="js/araclar/yakalama-excel.js"></script>
+    <script src="js/hesap/hesap-ileri.js"></script>
+    <script src="js/arayuz/yardimcilar.js"></script>
+    <script src="js/veri/stil-kml.js"></script>
+    <script src="js/arayuz/panel-ornek.js"></script>
+    <script src="js/veri/nokta-editoru.js"></script>
+    <script src="js/araclar/sorgu.js"></script>
+    <script src="js/arayuz/altlik-secici.js"></script>
+    <script src="js/arayuz/tema.js"></script>
+    <script src="js/arayuz/menuler.js"></script>
+    <script src="js/arayuz/ayarlar.js"></script>
+    <script src="js/veri/raporlar.js"></script>
+    <script src="js/arayuz/serit.js"></script>
+    <script src="js/arayuz/rehber.js"></script>
+    <script src="js/araclar/surukle.js"></script>
+    <script src="js/araclar/yakalama-turleri.js"></script>
+    <script src="js/araclar/kose.js"></script>
+    <script src="js/araclar/pah.js"></script>
+    <script src="js/araclar/dizi.js"></script>
+    <script src="js/araclar/egri.js"></script>
+    <script src="js/araclar/olcu.js"></script>
+    <script src="js/arayuz/tabaka.js"></script>
+    <script src="js/araclar/stil.js"></script>
+    <script src="js/araclar/alan.js"></script>
+    <script src="js/araclar/duzen.js"></script>
+  </body>
+</html>
