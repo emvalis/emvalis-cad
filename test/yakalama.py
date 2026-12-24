@@ -7,6 +7,7 @@ refresh();view={y:50,x:50,k:6};const out=[];let n=0;
 for(const arac of['sec','L','AL','ES','ZW'])for(const son of[0,1])for(const dik of[false,true])for(const hepsi of[true,false]){
 tool=arac;pts=son?[[40,60,0]]:[];ayar.dik=dik;for(const k in YAK)YAK[k]=hepsi||r(1)<.5;
 for(let i=0;i<150;i++){const q=snapped(r(W),r(H));if(q.s)n++;out.push(q.map(v=>v.toFixed(6)).join()+(q.s||''))}}return{out,n}}'''
+if len(sys.argv)<3: print('atlandı: eski ve yeni klasör verilmeli'); sys.exit(0)
 with sync_playwright() as p:
     br=p.chromium.launch();res=[]
     for d in sys.argv[1:3]:

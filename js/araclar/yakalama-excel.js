@@ -1,7 +1,5 @@
 // tabaka kilidi, Excel/CSV nokta alma
-const layers4 = layers;
-layers = () => {
-  layers4();
+olay.dinle('tabakalar', () => {
   [...$('#layers').children].forEach((d, i) => {
     const l = D.ly[i],
       b = document.createElement('button');
@@ -15,12 +13,10 @@ layers = () => {
     };
     d.append(b);
   });
-};
-const draw4 = draw;
-draw = () => {
+});
+olay.dinle('cizilecek', () => {
   for (const e of sel) if (layer(e.layer).kilit) sel.delete(e);
-  draw4();
-};
+});
 {
   const b = [...document.querySelectorAll('details button')].find(
       (b) => b.textContent == 'Tabaka sil',

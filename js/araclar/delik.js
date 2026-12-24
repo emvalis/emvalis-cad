@@ -14,24 +14,34 @@ function ayniKesisir(A, B) {
     });
   });
 }
+// bütün halkalar dış sınırın içinde, sınıra ve birbirine değmiyor
+const delikUygun = (dis, halka) =>
+  halka.every((h) => h.every((q) => halkaIcinde(q, dis)) && !ayniKesisir(h, dis)) &&
+  !halka.some((h, i) => halka.some((k, j) => i != j && (ayniKesisir(h, k) || halkaIcinde(h[0], k))));
 function delikAc() {
-  const s = [...sel];
-  if (s.length < 2 || s.some((e) => e.t != 'L' || !e.closed))
+  const secilen = [...sel];
+  if (secilen.length < 2 || secilen.some((e) => !(e.t == 'L' && e.closed) && !(e.t == 'E' && !elipsYayi(e))))
     return bildir('Dış alanı ve içindeki kapalı alanları birlikte seçin.');
-  s.sort((a, b) => area(b.p) - area(a.p));
+  // delikli alan çokgen olarak tutulur: elips, 1 mm sapmalı kapalı alana çevrilir (doğrulama geçerse)
+  const asil = new Map(
+    secilen.map((e) => {
+      if (e.t != 'E') return [e, e];
+      const { rx, ry, rot, ...ortak } = e;
+      return [{ ...ortak, t: 'L', closed: true, p: elipsNoktalari(e) }, e];
+    }),
+  );
+  const s = [...asil.keys()].sort((a, b) => area(b.p) - area(a.p));
   const [dis, ...ic] = s;
   if (s.some((e) => layer(e.layer).kilit)) return bildir('Kilitli tabakada işlem yapılamaz.');
   if (ic.some((e) => e.delik?.length || e.oz?.parsel))
     return bildir('Delik olacak alanın kendi deliği veya parsel bilgisi olmamalı.');
   const yeni = ic.map((e) => e.p),
     tum = [...(dis.delik || []), ...yeni];
-  const hatali =
-    yeni.some((h) => !h.every((q) => halkaIcinde(q, dis.p)) || ayniKesisir(h, dis.p)) ||
-    tum.some((h, i) => tum.some((k, j) => i != j && (ayniKesisir(h, k) || halkaIcinde(h[0], k))));
-  if (hatali) return bildir('İç alanlar dış sınırın tamamen içinde olmalı; birbirine ve sınıra değmemeli.');
+  if (!delikUygun(dis.p, tum)) return bildir('İç alanlar dış sınırın tamamen içinde olmalı; birbirine ve sınıra değmemeli.');
   mark();
   dis.delik = tum;
-  D.e = D.e.filter((e) => !ic.includes(e));
+  const atilan = new Set(ic.map((e) => asil.get(e)));
+  D.e = D.e.map((e) => (e == asil.get(dis) ? dis : e)).filter((e) => !atilan.has(e));
   sel = new Set([dis]);
   refresh();
 }
@@ -47,3 +57,22 @@ function delikAyir() {
 }
 komutEkle('Objeler', 'Delik aç', delikAc, 'Giriş', 'Çizim');
 komutEkle('Objeler', 'Delikleri ayır', delikAyir, 'Giriş', 'Çizim');
+
+// --- DXF'ten delikli alanı geri alma: yalnız bu programın XDATA ile işaretlediği halkalar birleşir.
+// İç içe duran ama işaretsiz alanlar (ör. parsel içinde bina) olduğu gibi kalır. ---
+// readDxf sonunda, bas: okumadan önceki nesne sayısı
+function delikHalkalariBirlestir(bas) {
+  const isaretli = D.e.slice(bas).filter((e) => e.halka),
+    takilan = new Set();
+  for (const dis of isaretli.filter((e) => e.halka[1] == 0)) {
+    // başka programda kopyalanmış olabilir: yalnız bu dış sınırın içine uyan halkalar alınır
+    for (const h of isaretli) {
+      if (h.halka[0] != dis.halka[0] || !h.halka[1] || takilan.has(h) || h.layer != dis.layer) continue;
+      if (!delikUygun(dis.p, [...(dis.delik || []), h.p])) continue;
+      (dis.delik ||= []).push(h.p);
+      takilan.add(h);
+    }
+  }
+  for (const e of isaretli) delete e.halka;
+  D.e = D.e.filter((e) => !takilan.has(e));
+}

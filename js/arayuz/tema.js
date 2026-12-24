@@ -50,8 +50,9 @@ for (const b of [...yuzen.children]) {
   rail_.append(b);
 }
 const acik = () => document.documentElement.dataset.tema != 'koyu';
+// renkli zemin seçiliyse ya da koyu temada renkler olduğu gibi kalır
 window.renk = (c) => {
-  if (!acik()) return c;
+  if ((typeof ayar != 'undefined' && ayar.zemin) || !acik()) return c;
   if (c.toLowerCase() == '#ffffff') return '#000000';
   const v = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
   return 0.3 * v[0] + 0.59 * v[1] + 0.11 * v[2] > 140

@@ -1,8 +1,9 @@
 // Obje özellikleri ve köşe sürükleme
 async function ozellikler() {
   if (sel.size != 1) throw 'Tek bir obje seçin';
-  const e = [...sel][0],
-    F = [['Tabaka', e.layer, D.ly.map((l) => l.n)]];
+  const e = [...sel][0];
+  if (TUR[e.t]?.ozellikler) return TUR[e.t].ozellikler(e);
+  const F = [['Tabaka', e.layer, D.ly.map((l) => l.n)]];
   if (e.t == 'P') F.push(['Ad', e.name || '-'], ['Kod', e.kod || '-']);
   if (e.t == 'T')
     F.push(
@@ -10,9 +11,17 @@ async function ozellikler() {
       ['Yazı yüksekliği (m, 0: sabit boy)', e.h || 0],
       ['Açı (grad, saat yönünün tersine)', e.rot || 0],
     );
-  if (e.t == 'P' || e.t == 'T')
+  if (e.t == 'P' || e.t == 'T' || e.t == 'E')
     F.push(['Y', f3(e.p[0][0])], ['X', f3(e.p[0][1])], ['Z', f3(e.p[0][2] || 0)]);
   if (e.r) F.push(['Yarıçap (m)', f3(e.r)]);
+  if (e.t == 'E')
+    F.push(
+      ['Büyük yarı eksen (m)', f3(e.rx)],
+      ['Küçük yarı eksen (m)', f3(e.ry)],
+      ['Açı (grad, saat yönünün tersine)', e.rot || 0],
+    );
+  if (elipsYayi(e))
+    F.push(['Yay başlangıcı (parametre, grad)', f3((e.a0 * 200) / Math.PI)], ['Yay bitişi (parametre, grad)', f3((e.a1 * 200) / Math.PI)]);
   const s = form(
     'Özellikler',
     F.map(([ad, deger, secenek]) => ({ ad, deger, secenek, cok: ad == 'Metin' })),
@@ -35,10 +44,21 @@ async function ozellikler() {
     o.h = Math.max(0, num_(v[i++]));
     o.rot = num_(v[i++]);
   }
-  if (e.t == 'P' || e.t == 'T') o.p = [[num_(v[i++]), num_(v[i++]), num_(v[i++])]];
+  if (e.t == 'P' || e.t == 'T' || e.t == 'E') o.p = [[num_(v[i++]), num_(v[i++]), num_(v[i++])]];
   if (e.r) {
     o.r = num_(v[i++]);
     if (!(o.r > 0)) throw 'Yarıçap sıfırdan büyük olmalı';
+  }
+  if (e.t == 'E') {
+    o.rx = num_(v[i++]);
+    o.ry = num_(v[i++]);
+    o.rot = num_(v[i++]);
+    if (!(o.rx > 0) || !(o.ry > 0)) throw 'Yarı eksenler sıfırdan büyük olmalı';
+  }
+  if (elipsYayi(e)) {
+    o.a0 = norm((num_(v[i++]) * Math.PI) / 200);
+    o.a1 = norm((num_(v[i++]) * Math.PI) / 200);
+    if (!(elipsAcilim(o) > 1e-9)) throw 'Yayın başlangıcı ve bitişi aynı olamaz';
   }
   mark();
   ensure(o.layer);
@@ -47,9 +67,7 @@ async function ozellikler() {
   refresh();
 }
 const tek = () => tool == 'sec' && sel.size == 1 && [...sel][0];
-const eskiDraw = draw;
-draw = () => {
-  eskiDraw();
+olay.dinle('cizildi', () => {
   const e = tek();
   if (!e || e.p.length > 500) return;
   g.fillStyle = '#4db8ff';
@@ -57,14 +75,14 @@ draw = () => {
     const [a, b] = S(p);
     g.fillRect(a - 4, b - 4, 8, 8);
   }
-};
+});
 let surukle = null;
 const d0 = cv.onpointerdown,
   m0 = cv.onpointermove,
   u0 = cv.onpointerup;
 cv.onpointerdown = (v) => {
   const e = tek();
-  if (e && v.button == 0 && !v.shiftKey) {
+  if (e && !kilitliNokta(e) && v.button == 0 && !v.shiftKey) {
     const i = e.p.findIndex((p) => {
       const [a, b] = S(p);
       return Math.hypot(a - v.offsetX, b - v.offsetY) < 7;

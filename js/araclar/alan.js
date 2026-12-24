@@ -21,7 +21,10 @@ ARAC.PL = ARAC.PG = (p) => {
     yayAra = { p, liste: pts, n: pts.length };
     $('#hint').textContent = 'Yayın bitiş noktasını verin';
   } else {
+    const once = pts.length;
     pts.push(...yayNoktalari(pts.at(-1), yayAra.p, p).slice(1));
+    if (!yayAdim.has(pts)) yayAdim.set(pts, []);
+    yayAdim.get(pts).push([once, pts.length]);
     yayAra = null;
   }
   draw();

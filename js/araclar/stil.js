@@ -63,6 +63,7 @@ async function noktaGorunumu() {
     ac('Nokta adı', 'ad'),
     ac('Kot', 'kot'),
     ac('Nokta kodu', 'kod'),
+    ac('Açıklama', 'acik'),
     { ad: 'Yazı boyu (piksel)', deger: NG.boy },
     { ad: 'Yatay kaydırma (piksel)', deger: NG.dx },
     { ad: 'Düşey kaydırma (piksel, eksi: yukarı)', deger: NG.dy },
@@ -72,13 +73,13 @@ async function noktaGorunumu() {
   if (s.length) dlg.querySelectorAll('input')[3].required = false;
   const v = await form_;
   if (!v) return;
-  const boy = num_(v[3]);
+  const boy = num_(v[4]);
   if (!(boy > 0)) throw 'Yazı boyu sıfırdan büyük olmalı';
-  Object.assign(NG, { ad: v[0] == 'açık', kot: v[1] == 'açık', kod: v[2] == 'açık', boy, dx: num_(v[4]), dy: num_(v[5]) });
+  Object.assign(NG, { ad: v[0] == 'açık', kot: v[1] == 'açık', kod: v[2] == 'açık', acik: v[3] == 'açık', boy, dx: num_(v[5]), dy: num_(v[6]) });
   yaz('nokta', JSON.stringify(NG));
-  if (s.length && v[6] != '-') {
+  if (s.length && v[7] != '-') {
     mark();
-    for (const e of s) v[6] ? (e.kod = v[6]) : delete e.kod;
+    for (const e of s.filter((e) => !kilitliNokta(e))) v[7] ? (e.kod = v[7]) : delete e.kod;
     refresh();
   }
   draw();

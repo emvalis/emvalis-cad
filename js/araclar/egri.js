@@ -1,15 +1,17 @@
 // Spline (verilen noktalardan geçen eğri) ve klotoid
 Object.assign(TOOLS, { SP: ['Spline', 'Eğrinin geçeceği noktaları verin, Enter ile bitirin'] });
 Object.assign(KISA, { sp: 'SP' });
-function splineNoktalari(P) {
+// kapali: eğri son noktadan ilk noktaya döner; dönen listenin son noktası ilkinin aynısıdır
+function splineNoktalari(P, kapali) {
   P = P.filter((p, i) => !i || dist(p, P[i - 1]) > 0.001);
+  if (kapali && P.length > 1 && dist(P[0], P.at(-1)) <= 0.001) P = P.slice(0, -1);
   if (P.length < 3) return P;
   const n = P.length,
     uzat = (a, b) => a.map((v, i) => 2 * v - b[i]),
-    Q = [uzat(P[0], P[1]), ...P, uzat(P[n - 1], P[n - 2])],
+    Q = kapali ? [P[n - 1], ...P, P[0], P[1]] : [uzat(P[0], P[1]), ...P, uzat(P[n - 1], P[n - 2])],
     out = [P[0]];
   // merkezcil Catmull-Rom: keskin dönüşlerde ilmek yapmaz
-  for (let s = 1; s < n; s++) {
+  for (let s = 1; s < (kapali ? n + 1 : n); s++) {
     const c = Q.slice(s - 1, s + 3),
       t = [0];
     for (let i = 1; i < 4; i++) t.push(t[i - 1] + Math.sqrt(dist(c[i - 1], c[i])));

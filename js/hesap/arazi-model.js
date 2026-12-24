@@ -12,8 +12,60 @@ function icinde(q, P) {
   });
   return ic;
 }
-// noktalar + kırık çizgiler (açık) + sınır (kapalı) -> üçgen listesi
-function modelKur(noktalar, kiriklar, sinir) {
+// basit çokgeni üçgenlere ayırır (kulak kesme)
+function kulakKes(P) {
+  const q = [...P];
+  let s = 0;
+  q.forEach((a, i) => {
+    const b = q[(i + 1) % q.length];
+    s += (a[0] - q[0][0]) * (b[1] - q[0][1]) - (b[0] - q[0][0]) * (a[1] - q[0][1]);
+  });
+  if (s < 0) q.reverse();
+  const T = [];
+  while (q.length > 2) {
+    let kesildi = false;
+    for (let i = 0; i < q.length && !kesildi; i++) {
+      const a = q[(i + q.length - 1) % q.length],
+        b = q[i],
+        c = q[(i + 1) % q.length],
+        t = taraf(a, b, c);
+      if (Math.abs(t) > 1e-9) {
+        if (t < 0 || q.some((p) => p !== a && p !== b && p !== c && taraf(a, b, p) >= 0 && taraf(b, c, p) >= 0 && taraf(c, a, p) >= 0)) continue;
+        T.push([a, b, c]);
+      }
+      q.splice(i, 1);
+      kesildi = true;
+    }
+    if (!kesildi) throw 'Delik sınırı üçgenlenemedi; kendini kesiyor olabilir';
+  }
+  return T;
+}
+// model üçgenlerinden delikleri tam olarak çıkarır; kenarda kalan kot üçgen düzleminden gelir
+function delikCikar(T, delikler) {
+  for (const [a, b, c] of delikler.flatMap(kulakKes)) {
+    const d = [a, b, c],
+      kutu = sinirKutu({ p: d });
+    T = T.flatMap((t) => {
+      const k = sinirKutu({ p: t });
+      if (kutu[0] > k[2] || kutu[2] < k[0] || kutu[1] > k[3] || kutu[3] < k[1]) return [t];
+      const parca = [];
+      let kalan = t;
+      for (let i = 0; i < 3 && kalan.length > 2; i++) {
+        const f = (p) => taraf(d[i], d[(i + 1) % 3], p),
+          disari = kirp(kalan, (p) => -f(p));
+        for (let j = 2; j < disari.length; j++) {
+          const u = [disari[0], disari[j - 1], disari[j]];
+          if (Math.abs(taraf(...u)) > 2e-6) parca.push(u);
+        }
+        kalan = kirp(kalan, f);
+      }
+      return parca;
+    });
+  }
+  return T;
+}
+// noktalar + kırık çizgiler (açık) + sınır (kapalı, delikli olabilir) -> üçgen listesi
+function modelKur(noktalar, kiriklar, sinir, delikler) {
   const P = [],
     bul = (p) => P.findIndex((q) => dist(p, q) < 0.001),
     ekleP = (p) => (bul(p) < 0 ? P.push(p) - 1 : bul(p));
@@ -71,7 +123,8 @@ function modelKur(noktalar, kiriklar, sinir) {
     }
     kilit.add(anahtar(a, b));
   }
-  return T.map((t) => t.map((i) => P[i])).filter((t) => !sinir || icinde([0, 1].map((k) => (t[0][k] + t[1][k] + t[2][k]) / 3), sinir));
+  const sonuc = T.map((t) => t.map((i) => P[i])).filter((t) => !sinir || icinde([0, 1].map((k) => (t[0][k] + t[1][k] + t[2][k]) / 3), sinir));
+  return delikler?.length ? delikCikar(sonuc, delikler) : sonuc;
 }
 async function modelOlustur() {
   const s = [...sel].filter((e) => !e.ucgen),
@@ -80,9 +133,9 @@ async function modelOlustur() {
     kirik = s.filter((e) => e.t == 'L' && !e.closed).map((e) => e.p),
     sinir = s.filter((e) => e.t == 'L' && e.closed);
   if (sinir.length > 1) throw 'Yalnız bir sınır alanı seçin';
-  const v = await form(`Üçgen model (${P.length} nokta, ${kirik.length} kırık çizgi, ${sinir.length ? 'sınır var' : 'sınır yok'})`, [{ ad: 'Model adı (tabaka)', deger: 'MODEL' }]);
+  const v = await form(`Üçgen model (${P.length} nokta, ${kirik.length} kırık çizgi, ${sinir.length ? 'sınır var' : 'sınır yok'}${sinir[0]?.delik ? `, ${sinir[0].delik.length} delik` : ''})`, [{ ad: 'Model adı (tabaka)', deger: 'MODEL' }]);
   if (!v) return;
-  const T = modelKur(P, kirik, sinir[0]?.p);
+  const T = modelKur(P, kirik, sinir[0]?.p, sinir[0]?.delik);
   mark();
   layer(v[0]).c = '#808080';
   D.e = D.e.filter((e) => !(e.ucgen && e.layer == v[0]));

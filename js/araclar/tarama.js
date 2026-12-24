@@ -1,7 +1,10 @@
 // VM-02 tarama: e.tarama = { desen, ara (m), aci (derece) }; çizgiler her seferinde sınırdan üretilir
 function taramaCizgileri(e) {
   const t = e.tarama;
-  if (!t || !e.closed) return [];
+  if (!t || elipsYayi(e)) return [];
+  if (e.t == 'E') e = { ...e, t: 'L', closed: true, p: elipsNoktalari(e) };
+  if (e.t == 'SP' && e.closed) e = { ...e, t: 'L', p: splineEgri(e).slice(0, -1) };
+  if (!e.closed) return [];
   const out = [];
   for (const aci of t.desen == 'çapraz' ? [t.aci, t.aci + 90] : [t.aci]) {
     const a = (aci * Math.PI) / 180,
@@ -31,7 +34,7 @@ function taramaCizgileri(e) {
 const taramaObjeleri = (e) =>
   taramaCizgileri(e).map((p) => ({ t: 'L', layer: e.layer, renk: e.renk, p }));
 async function tara() {
-  const s = [...sel].filter((e) => e.t == 'L' && e.closed && !layer(e.layer).kilit);
+  const s = [...sel].filter((e) => ((e.t == 'E' && !elipsYayi(e)) || ((e.t == 'L' || e.t == 'SP') && e.closed)) && !layer(e.layer).kilit);
   if (!s.length) return bildir('Önce kapalı bir alan seçin.');
   const v = await form('Tarama', [
     { ad: 'Desen', secenek: ['çizgi', 'çapraz'] },

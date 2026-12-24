@@ -5,6 +5,7 @@ SAHNE='''()=>{window.log=[];window.alert=window.bildir=m=>log.push(String(m));D.
 SENARYO={'L':[(5,5),(50,8)],'C':[(20,60),(30,60)],'A':[(5,60),(10,70),(20,60)],'DK':[(45,45),(60,60)],'OL':[(10,10),(40,10),(25,0)],
 'ES':[(35,5),(45,45),(40,40),(50,50)],'SP':[(5,5),(20,20),(30,5)],'OA':[(10,10),(40,10),(10,40),(25,25)],'OR':[(80,30),(90,45)],'OC':[(80,30),(90,45)],
 'AL':[(25,25)],'AR':[(0,0),(30,0),(30,30)],'AC':[(30,0),(0,0),(0,30)],'ZW':[(0,0),(30,30)]}
+if len(sys.argv)<3: print('atlandı: eski ve yeni klasör verilmeli'); sys.exit(0)
 with sync_playwright() as p:
     br=p.chromium.launch();res=[]
     for d in sys.argv[1:3]:

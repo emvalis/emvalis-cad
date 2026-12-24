@@ -8,6 +8,8 @@ Object.assign(TOOLS, {
   const boy = (p) => p.slice(1).reduce((s, q, i) => s + dist(p[i], q), 0);
   const icinde = (e, p) => {
     if (e.t == 'C') return dist(e.p[0], p) <= e.r;
+    if (e.t == 'E') return elipsIcinde(p, e);
+    if (e.t == 'SP') return halkaIcinde(p, splineEgri(e));
     let ic = false;
     e.p.forEach((a, i) => {
       const b = e.p[(i + 1) % e.p.length];
@@ -19,11 +21,12 @@ Object.assign(TOOLS, {
     });
     return ic;
   };
-  const alanDeg = (e) => (e.t == 'C' ? Math.PI * e.r * e.r : netAlan(e));
-  const cevre = (e) => (e.t == 'C' ? TAU * e.r : boy(verts(e)));
+  const alanDeg = (e) =>
+    e.t == 'C' ? Math.PI * e.r * e.r : e.t == 'E' ? Math.PI * e.rx * e.ry : e.t == 'SP' ? area(splineEgri(e)) : netAlan(e);
+  const cevre = (e) => (e.t == 'C' ? TAU * e.r : e.t == 'E' ? elipsCevre(e) : boy(e.t == 'SP' ? splineEgri(e) : verts(e)));
   ARAC.AL = (p) => {
     const e = D.e
-      .filter((e) => layer(e.layer).v && (e.t == 'C' || (e.t == 'L' && e.closed)) && icinde(e, p) && !e.delik?.some((h) => halkaIcinde(p, h)))
+      .filter((e) => layer(e.layer).v && (e.t == 'C' || (e.t == 'E' && !elipsYayi(e)) || ((e.t == 'L' || e.t == 'SP') && e.closed)) && icinde(e, p) && !e.delik?.some((h) => halkaIcinde(p, h)))
       .sort((a, b) => alanDeg(a) - alanDeg(b))[0];
     if (!e) {
       $('#hint').textContent = 'Burada kapalı alan yok';
@@ -77,6 +80,8 @@ Object.assign(TOOLS, {
     cizgi: 'Açık çizgi',
     alan: 'Alan',
     C: 'Daire',
+    E: 'Elips',
+    SP: 'Spline',
     A: 'Yay',
     T: 'Yazı',
   };
@@ -114,7 +119,7 @@ Object.assign(TOOLS, {
       setTool('sec');
       sel = new Set(l);
       draw();
-      const kapali = l.filter((e) => e.t == 'C' || e.closed);
+      const kapali = l.filter((e) => e.t == 'C' || (e.t == 'E' && !elipsYayi(e)) || e.closed);
       bildir(
         `${l.length} obje seçildi` +
           (kapali.length

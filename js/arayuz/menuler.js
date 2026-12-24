@@ -84,6 +84,7 @@ const DUZEN = {
     'Daire',
     'Yay',
     'Elips',
+    'Elips yayı',
     'Dikdörtgen',
     'Yazı',
     '|',

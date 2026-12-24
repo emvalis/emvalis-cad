@@ -39,6 +39,7 @@ function form(title, fields) {
     dlg.returnValue = '';
     dlg.onclose = () => res(dlg.returnValue == 'ok' ? ins.map((i) => i.value.trim()) : null);
     dlg.showModal();
+    olay.yay('form-acildi');
   });
 }
 function nokta(s) {
@@ -235,22 +236,26 @@ function ifraz(P, i, alan) {
   return r.n == 2 && Math.abs(area(r.ic) - alan) < 0.05 ? r : null;
 }
 async function ifrazSec(e, p) {
-  if (e.delik) throw 'Delikli alanda bu işlem yapılamaz; önce delikleri ayırın.';
   const i = near(verts(e), p).i,
-    v = await form(`İfraz (toplam ${area(e.p).toFixed(2)} m²)`, [
+    v = await form(`İfraz (toplam ${netAlan(e).toFixed(2)} m²)`, [
       'Tıklanan kenardan ayrılacak alan (m²)',
     ]);
   if (!v) return;
   const alan = num_(v[0]);
-  if (!(alan > 0 && alan < area(e.p))) throw 'Alan, parsel alanından küçük olmalı';
-  const r = ifraz(e.p, i, alan);
-  if (!r) throw 'Bu şekil bu kenardan iki parçaya bölünemiyor';
+  if (!(alan > 0 && alan < netAlan(e))) throw 'Alan, parsel alanından küçük olmalı';
+  let q;
+  if (e.delik) q = delikliIfraz(e, i, alan);
+  else {
+    const r = ifraz(e.p, i, alan);
+    q = r && [{ p: r.ic }, { p: r.dis }];
+  }
+  if (!q) throw 'Bu şekil bu kenardan iki parçaya bölünemiyor';
   mark();
-  D.e.splice(D.e.indexOf(e), 1, { ...yeniParsel(e), p: r.ic }, { ...yeniParsel(e), p: r.dis });
+  D.e.splice(D.e.indexOf(e), 1, ...q.map((x) => delikliParca(yeniParsel(e), x)));
   sel.clear();
   setTool('sec');
   refresh();
-  bildir(`Parça 1: ${area(r.ic).toFixed(2)} m²\nParça 2: ${area(r.dis).toFixed(2)} m²`);
+  bildir(q.map((x, i) => `Parça ${i + 1}: ${netAlan(x).toFixed(2)} m²`).join('\n'));
 }
 const bar = document.createElement('div');
 bar.id = 'hesap';

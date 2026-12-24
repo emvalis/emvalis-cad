@@ -22,11 +22,7 @@ document.addEventListener(
 );
 
 // Zemin ve ızgara
-const renk0 = renk;
-window.renk = (c) => (ayar.zemin ? c : renk0(c));
-const altlik0 = altlikCiz;
-altlikCiz = () => {
-  altlik0();
+olay.dinle('altlik-cizildi', () => {
   if (!ayar.izgara) return;
   const d = 10 ** Math.ceil(Math.log10(40 / view.k)),
     [y0, x0] = U(0, H),
@@ -47,7 +43,7 @@ altlikCiz = () => {
   }
   g.stroke();
   g.restore();
-};
+});
 
 // Dik mod
 
@@ -183,28 +179,6 @@ cv.addEventListener('pointermove', (v) => {
   });
 });
 for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, () => (secim.hidden = true));
-
-// Yumuşak "ekrana sığdır"
-let kare = 0;
-const sigdir = fit;
-fit = () => {
-  cancelAnimationFrame(kare);
-  const a = { ...view };
-  sigdir();
-  const b = { ...view };
-  if (!ayar.animasyon || (a.k == b.k && a.y == b.y && a.x == b.x)) return;
-  view = { ...a };
-  const t0 = performance.now();
-  const adim = (t) => {
-    const u = Math.min(1, Math.max(0, (t - t0) / 280)),
-      e = 1 - (1 - u) ** 3;
-    view = { y: a.y + (b.y - a.y) * e, x: a.x + (b.x - a.x) * e, k: a.k * (b.k / a.k) ** e };
-    draw();
-    if (u < 1) kare = requestAnimationFrame(adim);
-  };
-  kare = requestAnimationFrame(adim);
-};
-for (const t of ['wheel', 'pointerdown']) cv.addEventListener(t, () => cancelAnimationFrame(kare));
 
 // Pencereleri başlığından taşıma
 addEventListener('pointerdown', (e) => {

@@ -2,7 +2,7 @@
 // Değişmeyen objenin metni kareler arasında paylaşılır (bellek tasarrufu)
 const onbellek = new WeakMap();
 // Proje dosyası sürümü. Biçim değişirse artırılır ve yukselt() içine dönüşüm eklenir.
-const SURUM = 2; // 2: delikli alan
+const SURUM = 10; // 2: delikli alan, 3: tablo, 4: resim, 5: tablo biçimi, 6: nokta kilidi, 7: resim kırpma/ayna, 8: eliptik yay, 9: kapalı spline, 10: NURBS spline
 const yeniKimlik = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 // Eski projeyi günceller; her objeye benzersiz ve kalıcı kimlik verir.
 // Kopyalar dizide sonra geldiği için asıl obje kimliğini korur.
@@ -14,8 +14,10 @@ function yukselt(d) {
     gorulen.add(e.id);
   }
 }
+// Geri alma karesine ek veri koyanlar: { al(kare), kur(kare) }
+const KARE_EK = [];
 function kareAl() {
-  return {
+  const kare = {
     ly: JSON.stringify(D.ly),
     e: D.e.map((o) => {
       const s = JSON.stringify(o),
@@ -25,6 +27,8 @@ function kareAl() {
       return s;
     }),
   };
+  for (const ek of KARE_EK) ek.al?.(kare);
+  return kare;
 }
 function kareKur(k) {
   D = {
@@ -38,6 +42,7 @@ function kareKur(k) {
       return o;
     }),
   };
+  for (const ek of KARE_EK) ek.kur?.(k);
 }
 
 let vt = null,

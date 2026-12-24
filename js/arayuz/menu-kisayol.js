@@ -22,6 +22,7 @@ const MENU = {
     'Yazı',
     'Dikdörtgen',
     'Elips',
+    'Elips yayı',
     'Ölçülendir',
     'Tarama',
     'Karelaj',
@@ -119,6 +120,7 @@ const KISA = {
   u: 'EX',
   dk: 'DK',
   ou: 'OL',
+  el: 'EL',
 };
 let son = null;
 const inp = $('#in'),
@@ -159,9 +161,7 @@ addEventListener('keydown', (v) => {
     inp.focus();
 });
 // formlarda ekrandan seçme
-const eskiForm = form;
-form = (baslik, alanlar) => {
-  const sonuc = eskiForm(baslik, alanlar);
+olay.dinle('form-acildi', () => {
   dlg.querySelectorAll('label').forEach((l) => {
     const t = l.firstChild.textContent;
     if (/Ortak/.test(t) || !/noktası|nokta( \(|$)|doğru (başı|sonu)|^Merkez/i.test(t)) return;
@@ -200,5 +200,4 @@ form = (baslik, alanlar) => {
       addEventListener('keydown', esc_, true);
     };
   });
-  return sonuc;
-};
+});

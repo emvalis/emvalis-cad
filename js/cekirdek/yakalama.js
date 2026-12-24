@@ -44,11 +44,21 @@ function kesisimBul(obj, a, b) {
 function ucOrtaMerkez(obj) {
   const c = [];
   for (const e of obj) {
-    if (e.r ? YAK.mer : YAK.uc) c.push(...e.p);
+    const ozel = TUR[e.t]?.yakala?.(e);
+    if (ozel) {
+      c.push(...ozel);
+      continue;
+    }
+    if ((e.t == 'E' || e.r) ? YAK.mer : YAK.uc) c.push(...e.p);
+    if (elipsYayi(e) && YAK.uc) c.push(elipsNokta(e, e.a0), elipsNokta(e, e.a1));
     if (e.t == 'L' && YAK.orta) {
       const q = verts(e);
       for (let i = 1; i < q.length; i++)
-        c.push([(q[i][0] + q[i - 1][0]) / 2, (q[i][1] + q[i - 1][1]) / 2, ((q[i][2] || 0) + (q[i - 1][2] || 0)) / 2]);
+        c.push([
+          (q[i][0] + q[i - 1][0]) / 2,
+          (q[i][1] + q[i - 1][1]) / 2,
+          ((q[i][2] || 0) + (q[i - 1][2] || 0)) / 2,
+        ]);
     }
   }
   return c;
@@ -108,8 +118,15 @@ function enYakin(obj, a, b) {
   return en;
 }
 
+// eklentiler için: ek yakalama noktaları (önce denenir) ve bulunan noktaya son işlem
+const YAKALAMA_EK = [], // (a, b) => nokta | null
+  NOKTA_SON = []; // (nokta) => nokta; kayıt sırasıyla uygulanır
 function objeYakala(a, b) {
   if (!snap) return null;
+  for (const f of YAKALAMA_EK) {
+    const p = f(a, b);
+    if (p) return p;
+  }
   const obj = yakinObjeler(a, b).flatMap(halkaObjeleri);
   return (
     (YAK.kes && kesisimBul(obj, a, b)) ||
@@ -122,7 +139,7 @@ function objeYakala(a, b) {
 
 function snapped(a, b) {
   if (tool == 'ES' && pts.length < 2) return U(a, b); // bu aşamada ham nokta gerekir
-  const p = tool != 'AL' && !['AB', 'CB', 'CU', 'IF', 'UC'].includes(tool) && objeYakala(a, b),
+  const p = tool != 'AL' && !['AB', 'CB', 'CU', 'IF', 'YI', 'UC'].includes(tool) && objeYakala(a, b),
     r = p ? yakalandi(p) : U(a, b),
     l = pts.at(-1);
   // dik mod: yakalama yoksa son noktaya göre yatay/düşey kilitle
@@ -130,5 +147,5 @@ function snapped(a, b) {
     if (Math.abs(r[0] - l[0]) > Math.abs(r[1] - l[1])) r[1] = l[1];
     else r[0] = l[0];
   }
-  return r;
+  return NOKTA_SON.reduce((q, f) => f(q), r);
 }

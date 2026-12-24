@@ -4,7 +4,7 @@ const indeksKirlet = () => {
   IDX.kirli = true;
 };
 function sinirKutu(e) {
-  const r = e.r || 0;
+  const r = e.r || (e.t == 'E' ? Math.max(e.rx, e.ry) : 0);
   let a = 1 / 0,
     b = 1 / 0,
     c = -1 / 0,

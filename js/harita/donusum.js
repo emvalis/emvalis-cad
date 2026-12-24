@@ -99,6 +99,7 @@ function uygula(fn, k = 1, don = 0) {
       e.a0 = norm(e.a0 + don);
       e.a1 = norm(e.a1 + don);
     }
+    TUR[e.t]?.donustur?.(e, k, don);
   }
   sel.clear();
   refresh();
@@ -179,6 +180,7 @@ const xml = (s) =>
     (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c],
   );
 function parcalar(e) {
+  if (TUR[e.t]?.parcalar) return TUR[e.t].parcalar(e);
   if (!e.r) return e.closed ? [...e.p, e.p[0]] : e.p;
   const a = e.t == 'C' ? 0 : e.a0,
     s = e.t == 'C' ? TAU : norm(e.a1 - e.a0);
@@ -200,11 +202,12 @@ async function kml() {
   down(
     'cizim.kml',
     '<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document>' +
-      D.e
-        .filter((e) => layer(e.layer).v)
+      blokDuz(D.e)
+        .filter((e) => layer(e.layer).v && e.t != 'TB' && e.t != 'R')
         .map(
           (e) =>
             `<Placemark><name>${xml(e.name || e.text || e.layer)}</name>` +
+            (e.acik || e.sinif ? `<description>${xml([e.sinif, e.acik].filter(Boolean).join(': '))}</description>` : '') +
             (e.t == 'P' || e.t == 'T'
               ? `<Point><coordinates>${co(e.p[0])}</coordinates></Point>`
               : e.closed || e.t == 'C'
@@ -229,14 +232,23 @@ async function pafta() {
     h = H_ - 20,
     mm = (p) => [((p[0] - view.y) * 1000) / o + W_ / 2, h / 2 - ((p[1] - view.x) * 1000) / o];
   let s = '';
-  for (const e of D.e.flatMap((o) => (o.olcu ? olcuObjeleri(o) : [o]))) {
+  for (const e of D.e.flatMap((o) => (o.t == 'I' ? blokObjeleri(o) : o.t == 'TB' ? tabloObjeleri(o) : o.olcu ? olcuObjeleri(o) : [o])).sort((a, b) => (b.t == 'R') - (a.t == 'R'))) {
     if (!layer(e.layer).v) continue;
     const [x, y] = mm(e.p[0]);
     if (e.t == 'P')
       s +=
         `<path d="M${x - 1} ${y}h2M${x} ${y - 1}v2"/><text x="${x + 1}" y="${y - 1}">${xml(e.name || '')}</text>` +
         (e.sem ? `<path transform="translate(${x} ${y}) scale(.35)" d="${SEM[e.sem]}"/>` : '');
-    else if (e.t == 'T')
+    else if (e.t == 'R') {
+      const w = (e.w * 1000) / o,
+        yk = (e.yuk * 1000) / o;
+      if (resimGecerli(D.resim?.[e.rid]))
+      if (resimGecerli(D.resim?.[e.rid])) {
+        // kırpma: birim kareye serilen resmin yalnız görünen dikdörtgeni; ayna: merkeze göre düşey çevirme
+        const [x0, y0, x1, y1] = resimKirpim(e);
+        s += `<g opacity="${(Number(e.saydam ?? 100) || 100) / 100}" transform="translate(${x} ${y}) rotate(${-(e.rot || 0) * 0.9}) scale(1 ${e.ayna ? -1 : 1})"><svg x="${-w / 2}" y="${-yk / 2}" width="${w}" height="${yk}" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" preserveAspectRatio="none"><image href="${D.resim[e.rid]}" width="1" height="1" preserveAspectRatio="none"/></svg></g>`;
+      }
+    } else if (e.t == 'T')
       s += e.text
         .split('\n')
         .map(

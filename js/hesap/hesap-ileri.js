@@ -86,23 +86,27 @@ const EK = {
   'İfraz (sabit noktadan)': async () => {
     const e = [...sel][0];
     if (sel.size != 1 || e.t != 'L' || !e.closed) throw 'Önce tek bir kapalı alan seçin';
-    if (e.delik) throw 'Delikli alanda bu işlem yapılamaz; önce delikleri ayırın.';
-    const v = await form(`Sabit noktadan ifraz (${area(e.p).toFixed(2)} m²)`, [
+    const v = await form(`Sabit noktadan ifraz (${netAlan(e).toFixed(2)} m²)`, [
       'Sınır üzerindeki nokta',
       'Ayrılacak alan (m²)',
     ]);
     if (!v) return;
     const alan = num_(v[1]),
       S0 = nokta(v[0]);
-    if (!(alan > 0 && alan < area(e.p))) throw 'Alan, parsel alanından küçük olmalı';
+    if (!(alan > 0 && alan < netAlan(e))) throw 'Alan, parsel alanından küçük olmalı';
     if (near(verts(e), S0).d > 0.05) throw 'Nokta parsel sınırı üzerinde değil';
-    const r = sabitIfraz(e.p, S0, alan);
-    if (!r) throw 'Bu noktadan düz bir hatla ayrılamıyor';
+    let q;
+    if (e.delik) q = delikliSabitIfraz(e, S0, alan);
+    else {
+      const r = sabitIfraz(e.p, S0, alan);
+      q = r && [{ p: r.A }, { p: r.B }];
+    }
+    if (!q) throw 'Bu noktadan düz bir hatla ayrılamıyor';
     mark();
-    D.e.splice(D.e.indexOf(e), 1, { ...yeniParsel(e), p: r.A }, { ...yeniParsel(e), p: r.B });
+    D.e.splice(D.e.indexOf(e), 1, ...q.map((x) => delikliParca(yeniParsel(e), x)));
     sel.clear();
     refresh();
-    bildir(`Parça 1: ${area(r.A).toFixed(2)} m²\nParça 2: ${area(r.B).toFixed(2)} m²`);
+    bildir(q.map((x, i) => `Parça ${i + 1}: ${netAlan(x).toFixed(2)} m²`).join('\n'));
   },
   'Dayalı poligon (açı dengeli)': async () => {
     const v = await form('Dayalı poligon', [

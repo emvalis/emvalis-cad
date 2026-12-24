@@ -3,6 +3,7 @@ Object.assign(TOOLS, { ES: ['Esnet', 'Pencerenin iki köşesi, sonra baz noktas�
 Object.assign(KISA, { es: 'ES' });
 function diziEkle(liste) {
   const ad = new Set(D.e.map((e) => e.name));
+  for (const n of liste) delete n.kilit;
   for (const n of liste)
     if (n.t == 'P' && n.name) {
       let y = n.name,
@@ -88,7 +89,7 @@ function esnet(a, b, dy, dx) {
     git_ = (p) => (ic(p) ? [p[0] + dy, p[1] + dx, p[2] || 0] : p);
   const degisen = D.e.filter((e) => {
     const k = layer(e.layer);
-    return k.v && !k.kilit && halkalar(e).flat().some(ic);
+    return k.v && !k.kilit && !kilitliNokta(e) && halkalar(e).flat().some(ic);
   });
   if (!degisen.length) return 0;
   mark();

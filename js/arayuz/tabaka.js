@@ -35,11 +35,11 @@ function tabakaDegis(is) {
   yoneticiCiz();
 }
 
-const katmanT = layers;
-layers = () => {
+olay.dinle('tabakalar-once', () => {
   // donmuş tabaka hiçbir yoldan görünür olamaz
   for (const l of D.ly) if (l.don) l.v = false;
-  katmanT();
+});
+olay.dinle('tabakalar', () => {
   const satirlar = [...$('#layers').children];
   D.ly.forEach((l, i) => {
     const d = satirlar[i];
@@ -66,7 +66,7 @@ layers = () => {
     h.append(v, l.grp);
     d.before(h);
   });
-};
+});
 
 const yon = document.createElement('dialog');
 yon.id = 'tyon';
@@ -150,6 +150,7 @@ function yoneticiCiz() {
     if (!s.size) return bildir('Kilitli tabaka silinemez.');
     // en az bir donmamış tabaka kalmalı
     if (!D.ly.some((l) => !s.has(l.n) && !l.don)) return bildir('Donmamış en az bir tabaka kalmalı.');
+    if (D.e.some((e) => s.has(e.layer) && kilitliNokta(e))) return bildir('Tabakada kilitli nokta var, silinemez.');
     const n = D.e.filter((e) => s.has(e.layer)).length;
     if (!(await onay(`${s.size} tabaka ve ${n} obje silinsin mi?`))) return;
     tabakaDegis(() => {

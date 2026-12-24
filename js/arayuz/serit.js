@@ -16,6 +16,7 @@ const SERIT = {
       'Yay',
       'Dikdörtgen',
       'Elips',
+      'Elips yayı',
       'Yazı*',
     ],
     Düzenle: ['Taşı*', 'Kopyala', 'Sil*', 'Paralel', 'Buda', 'Uzat'],
@@ -78,6 +79,7 @@ const YOL = {
   Alan: 'M4 8l8-5 8 6-3 11H7z',
   Yay: 'M4 18A14 14 0 0118 4M3 18h2M18 3v2',
   Elips: 'M3 12a9 6 0 1018 0a9 6 0 10-18 0',
+  'Elips yayı': 'M3 12a9 6 0 0118 0M3 12v3M21 12v3',
   Yinele: 'M15 7l5 5-5 5M20 12H10a6 6 0 000 8',
   'Geri al': 'M9 7L4 12l5 5M4 12h10a6 6 0 010 8',
   Ölç: 'M3 16L16 3l5 5L8 21zM8 11l2 2M11 8l2 2',
@@ -180,14 +182,12 @@ $('#beta').style.margin = '';
 $('#cmd').append($('#beta'));
 // Sol panel
 bas.innerHTML = ik(YOL.Tabaka) + '<span>Tabakalar</span>';
-const katman0 = layers;
-layers = () => {
-  katman0();
+olay.dinle('tabakalar', () => {
   [...$('#layers').children].forEach((d, i) => {
     const b = d.querySelector('button');
     if (b) b.innerHTML = ik(D.ly[i].kilit ? YOL.Kilit : YOL.Acik);
   });
-};
+});
 // Yeni görünüm ilk açılışta koyu (Netcad alışkanlığı); sonradan değiştirilebilir
 if (!oku('serit')) {
   yaz('serit', '1');

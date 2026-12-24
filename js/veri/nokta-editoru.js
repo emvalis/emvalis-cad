@@ -1,16 +1,16 @@
 // Nokta editörü: arama, hücrede düzenleme, silme, yeniden numaralama
 {
   const d = document.createElement('dialog');
-  d.style.cssText = 'width:min(760px,95vw);max-width:95vw';
+  d.style.cssText = 'width:min(1100px,95vw);max-width:95vw';
   document.body.append(d);
   d.innerHTML =
-    '<h3>Nokta editörü</h3><input id="ne-ara" placeholder="Ad veya tabaka ara; aralık için 100-200" autocomplete="off"><div style="max-height:55vh;overflow:auto"><table><thead><tr><th><input type="checkbox" id="ne-hepsi" title="Süzülenlerin hepsi"><th>Ad<th>Y<th>X<th>Z<th>Tabaka<th></tr></thead><tbody></tbody></table></div><p id="ne-not"></p><button id="ne-sil">Seçilileri sil</button> <button id="ne-no">Yeniden numarala</button> <button id="ne-kapat">Kapat</button>';
+    '<h3>Nokta editörü</h3><input id="ne-ara" placeholder="Ad, tabaka, açıklama veya sınıf ara; aralık için 100-200" autocomplete="off"><div style="max-height:55vh;overflow:auto"><table><thead><tr><th><input type="checkbox" id="ne-hepsi" title="Süzülenlerin hepsi"><th>Ad<th>Y<th>X<th>Z<th>Açıklama<th>Sınıf<th>Kilit<th>Tabaka<th></tr></thead><tbody></tbody></table></div><p id="ne-not"></p><button id="ne-sil">Seçilileri sil</button> <button id="ne-no">Yeniden numarala</button> <button id="ne-kapat">Kapat</button>';
   const q = (s) => d.querySelector(s),
     govde = q('tbody'),
     ara = q('#ne-ara'),
     hepsi = q('#ne-hepsi'),
     secim = new Set();
-  const kilitli = (e) => !!layer(e.layer).kilit;
+  const kilitli = (e) => !!layer(e.layer).kilit || kilitliNokta(e);
   function suz() {
     const t = ara.value.trim().toLocaleLowerCase('tr'),
       m = /^(\d+)\s*-\s*(\d+)$/.exec(t);
@@ -18,9 +18,7 @@
       if (e.t != 'P') return false;
       const ad = String(e.name || '');
       if (m) return /^\d+$/.test(ad) && +ad >= +m[1] && +ad <= +m[2];
-      return (
-        !t || ad.toLocaleLowerCase('tr').includes(t) || e.layer.toLocaleLowerCase('tr').includes(t)
-      );
+      return !t || [ad, e.layer, e.acik || '', e.sinif || ''].some((v) => v.toLocaleLowerCase('tr').includes(t));
     });
   }
   function yaz_(not = '') {
@@ -45,6 +43,26 @@
         i.onchange = () => degistir(e, j, i.value.trim());
         tr.insertCell().append(i);
       });
+      const ac = document.createElement('input');
+      ac.value = e.acik || '';
+      ac.disabled = kilitli(e);
+      ac.onchange = () => alanDegistir(e, 'acik', ac.value.trim());
+      tr.insertCell().append(ac);
+      const sn = document.createElement('select');
+      sn.append(...sinifSecenek(e.sinif).map((v) => new Option(v)));
+      sn.value = e.sinif || '-';
+      sn.disabled = kilitli(e);
+      sn.onchange = () => alanDegistir(e, 'sinif', sn.value);
+      tr.insertCell().append(sn);
+      const kl = document.createElement('input');
+      kl.type = 'checkbox';
+      kl.checked = !!e.kilit;
+      kl.disabled = !!layer(e.layer).kilit;
+      kl.onchange = () => {
+        if (kl.checked) secim.delete(e);
+        alanDegistir(e, 'kilit', kl.checked);
+      };
+      tr.insertCell().append(kl);
       tr.insertCell().textContent = e.layer;
       const g_ = document.createElement('button');
       g_.textContent = 'Git';
@@ -77,6 +95,12 @@
       p[j - 1] = n;
       e.p = [p];
     }
+    refresh();
+    yaz_();
+  }
+  function alanDegistir(e, ad, v) {
+    mark();
+    noktaAlanYaz(e, ad, v);
     refresh();
     yaz_();
   }

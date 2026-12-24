@@ -65,11 +65,15 @@ function readDxf(t) {
     D.e.push(o);
   }
   adlar(bas);
+  delikHalkalariBirlestir(bas);
   return Object.values(atla).reduce((a, b) => a + b, 0);
 }
 
 function dxfObje(c, blok, derin, say) {
   if (c.o[60] == '1') return [];
+  return DXF_OKU[c.type]?.(c, blok, derin, say) ?? dxfTemel(c, blok, derin, say);
+}
+function dxfTemel(c, blok, derin, say) {
   const o = c.o,
     n = unesc(o[8] || '0'),
     num = (k, d = 0) => (k in o ? +o[k] : d),
@@ -264,6 +268,10 @@ function dxfObje(c, blok, derin, say) {
   )
     s = s.map((x) => dxfDonustur(x, (p) => [-p[0], p[1], p[2]]));
   if (c.type == 'INSERT') for (const k of c.kids) s.push(...dxfObje(k, blok, derin + 1, say));
+  // delikli alan halkası (EMVALIS XDATA)
+  const i = c.g.findIndex(([k, v]) => k == 1001 && v == 'EMVALIS'),
+    m = i >= 0 && c.g[i + 1]?.[0] == 1000 && /^HALKA:(\d+):(\d+)$/.exec(c.g[i + 1][1]);
+  if (m && s.length == 1 && s[0].t == 'L' && s[0].closed) s[0].halka = [m[1], +m[2]];
   return s;
 }
 

@@ -19,8 +19,8 @@ async function stil() {
   refresh();
 }
 async function sembol() {
-  const p = [...sel].filter((e) => e.t == 'P');
-  if (!p.length) throw 'Önce nokta seçin';
+  const p = [...sel].filter((e) => e.t == 'P' && !kilitliNokta(e));
+  if (!p.length) throw 'Önce kilitli olmayan nokta seçin';
   const v = await form(`${p.length} noktaya sembol`, [
     { ad: 'Sembol', secenek: [...Object.keys(SEM), 'yok'] },
   ]);

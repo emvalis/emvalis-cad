@@ -1,14 +1,4 @@
-// Hız, sonuç paneli, örnek proje
-const draw8 = draw;
-let bekliyor = false;
-draw = () => {
-  if (bekliyor) return;
-  bekliyor = true;
-  requestAnimationFrame(() => {
-    bekliyor = false;
-    draw8();
-  });
-};
+// Sonuç paneli, örnek proje
 const panel = document.createElement('section');
 panel.id = 'sonuc';
 panel.hidden = true;

@@ -16,11 +16,40 @@ const noktalar = () => {
     f3(e.p[0][2] || 0),
   ]);
 };
+// dış sınır ve iç halkaların köşeleri; adsız köşelere halkalar boyunca süren K numarası verilir
+function halkaKoseleri(e) {
+  let n = 0;
+  return halkalar(e).map((h) => h.map((p) => ({ p, ad: noktaAdi(p, n++) })));
+}
 const cetvel = (e) =>
-  e.p.map((p, i) => {
-    const q = e.p[(i + 1) % e.p.length];
-    return [noktaAdi(p, i), f3(p[0]), f3(p[1]), dist(p, q).toFixed(2), semt(p, q).toFixed(4)];
+  halkaKoseleri(e).flatMap((h, k) => {
+    const satir = h.map(({ p, ad }, i) => {
+      const q = h[(i + 1) % h.length].p;
+      return [ad, f3(p[0]), f3(p[1]), dist(p, q).toFixed(2), semt(p, q).toFixed(4)];
+    });
+    if (!e.delik?.length) return satir;
+    const baslik = k ? `İç sınır ${k} (çıkarılan ${area(e.delik[k - 1]).toFixed(2)} m²)` : `Dış sınır (${area(e.p).toFixed(2)} m²)`;
+    return [[baslik, '', '', '', ''], ...satir];
   });
+// alan yazısı deliğe veya dışarıya düşmesin: ağırlık merkezi değil, kenarlara en uzak iç nokta
+function alanYazisiYeri(e) {
+  const h = halkalar(e),
+    ys = e.p.map((p) => p[0]),
+    xs = e.p.map((p) => p[1]),
+    y0 = Math.min(...ys),
+    x0 = Math.min(...xs),
+    dy = Math.max(...ys) - y0,
+    dx = Math.max(...xs) - x0;
+  let en = { d: -1, p: [y0 + dy / 2, x0 + dx / 2] };
+  for (let i = 1; i < 40; i++)
+    for (let j = 1; j < 40; j++) {
+      const q = [y0 + (dy * i) / 40, x0 + (dx * j) / 40];
+      if (!halkaIcinde(q, e.p) || (e.delik || []).some((d) => halkaIcinde(q, d))) continue;
+      const d = Math.min(...h.map((r) => near([...r, r[0]], q).d));
+      if (d > en.d) en = { d, p: q };
+    }
+  return en.p;
+}
 const BAS = ['Nokta', 'Y (Sağa)', 'X (Yukarı)', 'Z'],
   BAS2 = ['Köşe', 'Y', 'X', 'Kenar (m)', 'Semt (g)'];
 function kroki(e) {
@@ -33,17 +62,20 @@ function kroki(e) {
     w = 30 + (Math.max(...ys) - y0) * k,
     h = 30 + (x1 - Math.min(...xs)) * k;
   const yazi = (p, t) => `<text x="${p[0]}" y="${p[1]}" text-anchor="middle">${xml(t)}</text>`;
-  return `<svg class="kroki" viewBox="0 0 ${w} ${h}"><polygon points="${e.p.map((p) => m(p).join()).join(' ')}"/>${e.p
-    .map((p, i) => {
-      const [a, b] = m(p),
-        q = e.p[(i + 1) % e.p.length];
-      return (
-        `<circle cx="${a}" cy="${b}" r="1"/>` +
-        yazi([a, b - 2.5], noktaAdi(p, i)) +
-        yazi(m(lerp(p, q, 0.5)), dist(p, q).toFixed(2))
-      );
-    })
-    .join('')}${yazi([w / 2, h / 2], netAlan(e).toFixed(2) + ' m²')}</svg>`;
+  const kose = halkaKoseleri(e);
+  return `<svg class="kroki" viewBox="0 0 ${w} ${h}">${kose
+    .map(
+      (r) =>
+        `<polygon points="${r.map(({ p }) => m(p).join()).join(' ')}"/>` +
+        r
+          .map(({ p, ad }, i) => {
+            const [a, b] = m(p),
+              q = r[(i + 1) % r.length].p;
+            return `<circle cx="${a}" cy="${b}" r="1"/>` + yazi([a, b - 2.5], ad) + yazi(m(lerp(p, q, 0.5)), dist(p, q).toFixed(2));
+          })
+          .join(''),
+    )
+    .join('')}${yazi(e.delik?.length ? m(alanYazisiYeri(e)) : [w / 2, h / 2], netAlan(e).toFixed(2) + ' m²')}</svg>`;
 }
 const rapor_ = (el_) => document.createElement(el_),
   rp = rapor_('dialog');

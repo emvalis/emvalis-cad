@@ -127,7 +127,8 @@ function ikiGecis(P, n, o, c) {
   return s.filter((v, i) => v > 0 != s[(i + 1) % s.length] > 0).length == 2;
 }
 // yontem: 'paralel' | 'dik' | {yon:[dy,dx]}, olcut: 'alan' | 'eşit parça' | 'cephe'
-function yonluIfraz(P, tik, yontem, olcut, degerler) {
+// delikli alanda dönüş {p, delik} parçalarıdır ve alanlar net hesaplanır
+function yonluIfraz(P, tik, yontem, olcut, degerler, delik) {
   const k = [...P, P[0]],
     h = near(k, tik),
     a = k[h.i],
@@ -150,7 +151,7 @@ function yonluIfraz(P, tik, yontem, olcut, degerler) {
     const ort = [0, 1].map((i) => P.reduce((t, p) => t + p[i], 0) / P.length);
     if (n[0] * (ort[0] - tik[0]) + n[1] * (ort[1] - tik[1]) < 0) n = [-n[0], -n[1]];
   }
-  const toplam = area(P);
+  const toplam = netAlan({ p: P, delik });
   let adet = degerler;
   if (olcut == 'eşit parça') {
     const e = degerler[0];
@@ -160,10 +161,10 @@ function yonluIfraz(P, tik, yontem, olcut, degerler) {
   if (!adet.length || adet.some((v) => !(v > 0))) throw 'Değerler sıfırdan büyük olmalı';
   if (olcut != 'cephe' && adet.reduce((t, v) => t + v, 0) >= toplam - 0.01) throw `İstenen alanların toplamı parsel alanından (${toplam.toFixed(2)} m²) küçük olmalı`;
   const parcalar_ = [];
-  let kalan = P,
+  let kalan = delik ? { p: P, delik } : P,
     cephe = 0;
   for (const v of adet) {
-    const iz = kalan.map((p) => n[0] * (p[0] - o[0]) + n[1] * (p[1] - o[1]));
+    const iz = (delik ? kalan.p : kalan).map((p) => n[0] * (p[0] - o[0]) + n[1] * (p[1] - o[1]));
     let c;
     if (olcut == 'cephe') c = cephe += v;
     else {
@@ -171,24 +172,36 @@ function yonluIfraz(P, tik, yontem, olcut, degerler) {
         ust = Math.max(...iz);
       for (let i = 0; i < 60; i++) {
         c = (alt + ust) / 2;
-        const q = yariKes(kalan, n, o, c);
-        if (q.length > 2 && area(q) > v) ust = c;
+        let fazla;
+        if (delik) fazla = yariAlan(halkalari(kalan), n, o, c) > v;
+        else {
+          const q = yariKes(kalan, n, o, c);
+          fazla = q.length > 2 && area(q) > v;
+        }
+        if (fazla) ust = c;
         else alt = c;
       }
     }
-    if (!ikiGecis(kalan, n, o, c)) throw 'Bu doğrultuda hat parseli iki parçaya ayırmıyor (girintili şekil veya fazla büyük değer)';
+    const hataMetni = 'Bu doğrultuda hat parseli iki parçaya ayırmıyor (girintili şekil veya fazla büyük değer)';
+    if (delik) {
+      const iki = delikliBol(kalan, n, o, c);
+      if (!iki) throw hataMetni;
+      parcalar_.push(iki[0]);
+      kalan = iki[1];
+      continue;
+    }
+    if (!ikiGecis(kalan, n, o, c)) throw hataMetni;
     parcalar_.push(yariKes(kalan, n, o, c));
     kalan = yariKes(kalan, [-n[0], -n[1]], o, -c);
   }
   return [...parcalar_, kalan];
 }
-TOOLS.IF = ['Yönlü ifraz', 'Referans (cephe) kenarını, parçaların başlayacağı uca yakın tıklayın'];
-ARAC.IF = async (p) => {
+TOOLS.YI = ['Yönlü ifraz', 'Referans (cephe) kenarını, parçaların başlayacağı uca yakın tıklayın'];
+ARAC.YI = async (p) => {
   const e = [...sel][0];
-  if (e?.delik) return bildir('Delikli alanda bu işlem yapılamaz; önce delikleri ayırın.');
   try {
     if (sel.size != 1 || !parselMi(e)) throw 'Önce tek bir kapalı alan seçin';
-    const v = await form(`Yönlü ifraz (${area(e.p).toFixed(2)} m²)`, [
+    const v = await form(`Yönlü ifraz (${netAlan(e).toFixed(2)} m²)`, [
       { ad: 'Kesim hattı', secenek: ['kenara dik', 'kenara paralel', 'iki nokta doğrultusuna paralel'] },
       { ad: 'Ölçüt', secenek: ['alan', 'eşit parça', 'cephe'] },
       { ad: 'Alanlar m² / parça sayısı / cepheler m (boşlukla)', deger: '' },
@@ -203,23 +216,24 @@ ARAC.IF = async (p) => {
       yontem = { yon: [b[0] - a[0], b[1] - a[1]] };
     }
     if (v[1] == 'cephe' && yontem != 'dik') throw 'Cephe ölçütü yalnız “kenara dik” ile kullanılır';
-    const l = yonluIfraz(e.p, p, yontem, v[1], v[2].split(/[\s;]+/).filter(Boolean).map(num_));
+    const sonuc = yonluIfraz(e.p, p, yontem, v[1], v[2].split(/[\s;]+/).filter(Boolean).map(num_), e.delik),
+      l = sonuc.map((q) => (e.delik ? q : { p: q }));
     mark();
-    D.e.splice(D.e.indexOf(e), 1, ...l.map((q) => ({ ...yeniParsel(e), p: q })));
+    D.e.splice(D.e.indexOf(e), 1, ...l.map((q) => delikliParca(yeniParsel(e), q)));
     sel.clear();
     setTool('sec');
     refresh();
-    bildir(l.map((q, i) => `Parça ${i + 1}: ${area(q).toFixed(2)} m²`).slice(0, 20).join('\n'));
+    bildir(l.map((q, i) => `Parça ${i + 1}: ${netAlan(q).toFixed(2)} m²`).slice(0, 20).join('\n'));
   } catch (x) {
     bildir(x);
   }
 };
 function cokluTevhit() {
-  if ([...sel].some((e) => e.delik)) return bildir('Delikli alanda bu işlem yapılamaz; önce delikleri ayırın.');
   const s = [...sel];
   if (s.length < 2 || !s.every(parselMi)) throw 'Komşu en az iki kapalı alan seçin';
-  let p = s[0].p;
-  const kalan = s.slice(1);
+  const { govde, delik } = tevhitDelikleri(s);
+  let p = govde[0].p;
+  const kalan = govde.slice(1);
   while (kalan.length) {
     let i = 0,
       r = null;
@@ -228,7 +242,8 @@ function cokluTevhit() {
     p = r;
     kalan.splice(i, 1);
   }
-  const yeni = { ...yeniParsel(s[0]), p },
+  if (delik.length && !delikUygun(p, delik)) throw 'Delikler birleşen alanla çakışıyor. Hiçbir şey değiştirilmedi.';
+  const yeni = delikliParca(yeniParsel(govde[0]), { p, ...(delik.length && { delik }) }),
     tapu = s.map((e) => +e.oz?.tapu_alani);
   // tevhitte tapu alanı, hepsi biliniyorsa toplamdır
   if (tapu.every((t) => t > 0)) yeni.oz = { ...yeni.oz, tapu_alani: +tapu.reduce((t, v) => t + v, 0).toFixed(2) };
@@ -237,14 +252,14 @@ function cokluTevhit() {
   D.e.push(yeni);
   sel.clear();
   refresh();
-  bildir(`${s.length} parsel birleştirildi: ${area(p).toFixed(2)} m²`);
+  bildir(`${s.length} parsel birleştirildi: ${netAlan(yeni).toFixed(2)} m²`);
 }
 komutEkle(
   'Hesap',
   'İfraz (yönlü / çok parçalı)',
   async () => {
     if (sel.size != 1 || !parselMi([...sel][0])) return bildir('Önce tek bir kapalı alan seçin.');
-    setTool('IF');
+    setTool('YI');
   },
   'Parsel',
   'İfraz ve tevhit',
@@ -254,7 +269,6 @@ komutEkle(
 const yuvarla2 = (v) => +v.toFixed(2);
 // a-b hattının yol tarafında (yan) kalan kısımları ayırır; hepsi denetlenip tek adımda uygulanır
 function yolaTerkUygula(secili, a, b, yan) {
-  if (secili.some((e) => e.delik)) throw 'Delikli alanda bu işlem yapılamaz; önce delikleri ayırın.';
   const l = dist(a, b);
   if (l < 0.001) throw 'Yol hattının iki noktası aynı';
   let n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
@@ -268,17 +282,17 @@ function yolaTerkUygula(secili, a, b, yan) {
     if (!iz.some((v) => v < -0.001)) continue;
     const ad = [e.oz?.ada, e.oz?.parsel].filter(Boolean).join('/') || 'parsel';
     if (!iz.some((v) => v > 0.001)) throw `${ad} tümüyle yol tarafında kalıyor; hiçbir şey değiştirilmedi.`;
-    if (!ikiGecis(e.p, n, a, 0)) throw `${ad}: yol hattı parseli ikiden fazla yerden kesiyor; hiçbir şey değiştirilmedi.`;
-    const terk = yariKes(e.p, n, a, 0),
-      kalan = yariKes(e.p, [-n[0], -n[1]], a, 0),
+    const iki = e.delik ? delikliBol(e, n, a, 0) : ikiGecis(e.p, n, a, 0) && [{ p: yariKes(e.p, n, a, 0) }, { p: yariKes(e.p, [-n[0], -n[1]], a, 0) }];
+    if (!iki) throw `${ad}: yol hattı parseli ikiden fazla yerden kesiyor; hiçbir şey değiştirilmedi.`;
+    const [terk, kalan] = iki,
       oz = { ...e.oz };
-    if (oz.tapu_alani) oz.tapu_alani = yuvarla2(oz.tapu_alani - area(terk));
+    if (oz.tapu_alani) oz.tapu_alani = yuvarla2(oz.tapu_alani - netAlan(terk));
     layer('YOLA TERK');
     yeni.set(e, [
-      { ...e, p: kalan, oz },
-      { t: 'L', closed: true, layer: 'YOLA TERK', p: terk, oz: { ...(oz.ada && { ada: oz.ada }), nitelik: 'Yola terk' } },
+      { ...delikliParca(e, kalan), oz },
+      { t: 'L', closed: true, layer: 'YOLA TERK', ...terk, oz: { ...(oz.ada && { ada: oz.ada }), nitelik: 'Yola terk' } },
     ]);
-    rapor.push(`${ad}: terk ${area(terk).toFixed(2)} m², kalan ${area(kalan).toFixed(2)} m²`);
+    rapor.push(`${ad}: terk ${netAlan(terk).toFixed(2)} m², kalan ${netAlan(kalan).toFixed(2)} m²`);
   }
   if (!yeni.size) throw 'Yol hattının o tarafında kalan seçili parsel yok';
   mark();

@@ -16,7 +16,7 @@ let D = { ly: [{ n: '0', c: '#ffffff', v: true }], e: [] },
   W,
   H;
 // Nokta görünümü (bu tarayıcıda saklanır)
-const NG = { ad: true, kot: false, kod: false, boy: 12, dx: 5, dy: -4 };
+const NG = { ad: true, kot: false, kod: false, acik: false, boy: 12, dx: 5, dy: -4 };
 try {
   Object.assign(NG, JSON.parse(localStorage.getItem('nokta')));
 } catch {}
@@ -24,9 +24,9 @@ const TOOLS = {
   sec: ['Seç', 'Obje seçin (Shift: çoklu)'],
   kay: ['Kaydır', 'Sürükleyin'],
   P: ['Nokta', 'Nokta yerini tıklayın'],
-  L: ['Çizgi', 'İki nokta verin'],
-  PL: ['Çoklu çizgi', 'Noktaları verin, Enter ile bitirin'],
-  PG: ['Alan', 'Köşeleri verin, Enter ile kapatın'],
+  L: ['Çizgi', 'İki nokta verin (Ctrl+Z: ilk noktayı geri al)'],
+  PL: ['Çoklu çizgi', 'Noktaları verin, Enter ile bitirin (Ctrl+Z: son nokta)'],
+  PG: ['Alan', 'Köşeleri verin, Enter ile kapatın (Ctrl+Z: son köşe)'],
   C: ['Daire', 'Merkez, sonra yarıçap (nokta veya sayı)'],
   A: ['Yay', 'Başlangıç, ara nokta, bitiş'],
   T: ['Yazı', 'Yazı yerini tıklayın'],
@@ -69,10 +69,14 @@ let od = 0,
   ot = null;
 let odSoruldu = false;
 function setTool(t) {
+  // seçim isteyen araçlar: hata vermek yerine önce seçtir
   if (['mv', 'cp', 'ro', 'sc', 'mr'].includes(t) && !sel.size) {
-    bildir('Önce Seç aracıyla obje seçin.');
+    setTool('sec');
+    olay.yay('secim-gerekli', t);
+    draw();
     return;
   }
+  olay.yay('arac-istendi', t);
   if (t == 'OF' && !odSoruldu) {
     sor('Paralel mesafesi (m)', od || 5).then((v) => {
       const d = Math.abs(parseFloat((v || '').replace(',', '.')));
@@ -82,6 +86,7 @@ function setTool(t) {
       setTool('OF');
       odSoruldu = false;
     });
+    draw();
     return;
   }
   ot = null;
@@ -105,8 +110,19 @@ function mark() {
   hist.push(kareAl());
   if (hist.length > 100) hist.shift();
   redo = [];
+  olay.yay('isaretlendi');
 }
+// çoklu çizgide yay tek adımda geri alınır: dizi => [[önceki boy, sonraki boy]]
+const yayAdim = new WeakMap();
 function step(from, to) {
+  // çizim sürerken "geri al" önce son verilen noktayı alır
+  if (from === hist && pts.length && ['L', 'PL', 'PG'].includes(tool)) {
+    const a = yayAdim.get(pts);
+    pts.length = a?.at(-1)?.[1] == pts.length ? a.pop()[0] : pts.length - 1;
+    yayAra = null;
+    draw();
+    return;
+  }
   if (!from.length) return;
   to.push(kareAl());
   kareKur(from.pop());
@@ -123,10 +139,12 @@ function add(o) {
 }
 function del() {
   if (!sel.size) return;
+  const kalan = [...sel].filter(kilitliNokta);
   mark();
-  D.e = D.e.filter((e) => !sel.has(e));
+  D.e = D.e.filter((e) => !sel.has(e) || kilitliNokta(e));
   sel.clear();
   refresh();
+  kilitUyar(kalan.length);
 }
 function refresh() {
   yukselt(D);
@@ -138,8 +156,10 @@ function refresh() {
   layers();
   draw();
   kaydet();
+  olay.yay('degisti');
 }
 function layers() {
+  olay.yay('tabakalar-once');
   if (!D.ly.some((l) => l.n == cur)) cur = D.ly[0].n;
   const box = $('#layers');
   box.textContent = '';
@@ -172,13 +192,20 @@ function layers() {
     d.append(v, c, s);
     box.append(d);
   }
+  olay.yay('tabakalar');
 }
 function ensure(n) {
   if (!D.ly.some((l) => l.n == n)) D.ly.push({ n, c: '#ffd34d', v: true });
 }
 function path(e) {
+  if (TUR[e.t]?.path) return TUR[e.t].path(e);
   g.beginPath();
-  if (e.olcu) {
+  if (e.t == 'R') {
+    resimKoseleri(e).forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...S(p)));
+    g.closePath();
+  } else if (e.t == 'TB') {
+    for (const o of tabloObjeleri(e)) if (o.t == 'L') o.p.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...S(p)));
+  } else if (e.olcu) {
     for (const o of olcuObjeleri(e)) if (o.t == 'L') o.p.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...S(p)));
   } else if (e.t == 'L') {
     e.p.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...S(p)));
@@ -192,12 +219,13 @@ function path(e) {
 }
 function disarida(e) {
   if (e.t == 'T') return false;
+  if (TUR[e.t]?.disarida) return TUR[e.t].disarida(e);
   const r = (e.r || 0) * view.k + 60;
   let a = 1,
     b = 1,
     c = 1,
     d = 1;
-  for (const p of e.p) {
+  for (const p of e.t == 'TB' ? tabloKoseleri(e) : e.t == 'R' ? resimKoseleri(e) : e.p) {
     const [x, y] = S(p);
     if (x >= -r) a = 0;
     if (x <= W + r) b = 0;
@@ -227,11 +255,25 @@ function etiket(e) {
     p: [o[0] + y / (3 * A), o[1] + x / (3 * A), o[2] || 0],
   };
 }
+// çizim kare başına bir kez yapılır; arayüz güncellemeleri beklemez
+let cizimBekliyor = false;
 function draw() {
+  olay.yay('cizim-istendi');
+  if (cizimBekliyor) return;
+  cizimBekliyor = true;
+  requestAnimationFrame(() => {
+    cizimBekliyor = false;
+    ciz();
+  });
+}
+function ciz() {
   if (!W) return;
+  olay.yay('cizilecek');
   g.clearRect(0, 0, W, H);
   g.font = '12px sans-serif';
   if (typeof altlikCiz == 'function') altlikCiz();
+  olay.yay('altlik-cizildi');
+  for (const e of D.e) if (e.t == 'R' && layer(e.layer).v && !disarida(e)) resimCiz(e);
   for (const e of D.e) {
     const l = layer(e.layer);
     if (!l.v || disarida(e)) continue;
@@ -250,9 +292,14 @@ function draw() {
       g.moveTo(a, b - 4);
       g.lineTo(a, b + 4);
       g.stroke();
+      if (e.kilit) {
+        g.beginPath();
+        g.arc(a, b, 6, 0, TAU);
+        g.stroke();
+      }
       g.save();
       g.font = NG.boy + 'px sans-serif';
-      [NG.ad && e.name, NG.kot && (e.p[0][2] || 0).toFixed(2), NG.kod && e.kod]
+      [NG.ad && e.name, NG.kot && (e.p[0][2] || 0).toFixed(2), NG.kod && e.kod, NG.acik && e.acik]
         .filter(Boolean)
         .forEach((t, i) => g.fillText(t, a + NG.dx, b + NG.dy + i * NG.boy));
       g.restore();
@@ -263,7 +310,13 @@ function draw() {
         g.stroke(new Path2D(SEM[e.sem]));
         g.restore();
       }
-    } else if (e.t == 'T') {
+    } else if (e.t == 'R') {
+      if (sel.has(e)) {
+        path(e);
+        g.stroke();
+      }
+    } else if (e.t == 'TB') tabloCiz(e);
+    else if (e.t == 'T') {
       g.save();
       g.translate(...S(e.p[0]));
       g.rotate((-(e.rot || 0) * Math.PI) / 200);
@@ -279,7 +332,7 @@ function draw() {
       if (e.olcu)
         for (const o of olcuObjeleri(e))
           if (o.t == 'T') g.fillText(o.text, ...S(o.p[0]));
-      if (e.tarama && e.closed) {
+      if (e.tarama && (e.closed || e.t == 'E')) {
         g.lineWidth = 1;
         g.setLineDash([]);
         g.beginPath();
@@ -317,10 +370,19 @@ function draw() {
     g.strokeStyle = '#7ee0c0';
     g.setLineDash([5, 4]);
     g.beginPath();
-    [...pts, mouse].forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...S(p)));
+    const yay = yayAra?.liste === pts && yayAra.n == pts.length;
+    [...pts, ...(yay ? yayNoktalari(pts.at(-1), yayAra.p, mouse).slice(1) : [mouse])].forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...S(p)));
     if (tool == 'PG') g.closePath();
     g.stroke();
     g.setLineDash([]);
+    if (['L', 'PL', 'PG'].includes(tool)) {
+      const u = pts.at(-1),
+        [a, b] = S(mouse);
+      let t = `${dist(u, mouse).toFixed(3)} m   ${semt(u, mouse).toFixed(4)} g`;
+      if (tool == 'PG' && pts.length > 1) t += `   ${area([...pts, mouse]).toFixed(2)} m²`;
+      g.fillStyle = g.strokeStyle;
+      g.fillText(t, a + 14, b - 12);
+    }
   }
   if (mouse && mouse.s) {
     const [a, b] = S(mouse);
@@ -328,6 +390,7 @@ function draw() {
     g.strokeRect(a - 6, b - 6, 12, 12);
   }
   info();
+  olay.yay('cizildi');
 }
 const halkalar = (e) => [e.p, ...(e.delik || [])];
 const netAlan = (e) => (e.delik || []).reduce((s, h) => s - area(h), area(e.p));
@@ -345,10 +408,15 @@ function noktaDonustur(e, f) {
   if (e.delik) e.delik = e.delik.map((h) => h.map(f));
 }
 // DXF gibi delik bilmeyen biçimler için her halka ayrı kapalı çizgi
-const halkaObjeleri = (e) => e.olcu ? olcuObjeleri(e) : [
-  e,
-  ...(e.delik || []).map((p) => ({ t: 'L', closed: true, layer: e.layer, renk: e.renk, kal: e.kal, tip: e.tip, p })),
-];
+// halka: [grup, sıra] DXF'e XDATA olarak yazılır, geri okurken delikler yerine takılır
+let halkaGrup = 0;
+const halkaObjeleri = (e) => e.t == 'TB' ? tabloObjeleri(e) : e.t == 'R' ? [resimCerceve(e)] : e.olcu ? olcuObjeleri(e) : e.delik?.length
+  ? (halkaGrup++,
+    [
+      { ...e, halka: [halkaGrup, 0] },
+      ...e.delik.map((p, i) => ({ t: 'L', closed: true, layer: e.layer, renk: e.renk, kal: e.kal, tip: e.tip, p, halka: [halkaGrup, i + 1] })),
+    ])
+  : [e];
 function area(p) {
   let s = 0;
   const o = p[0];
@@ -381,19 +449,30 @@ function info() {
     if (e.r) t += '\nYarıçap: ' + e.r.toFixed(3) + ' m';
   }
   $('#info').textContent = t;
+  olay.yay('bilgi');
+}
+// nokta ve yazı yakınlıktan, diğerleri çizgisinden seçilir
+function objeVur(e, a, b) {
+  if (e.t == 'P' || e.t == 'T') {
+    const s = S(e.p[0]);
+    return Math.hypot(s[0] - a, s[1] - b) < 9;
+  }
+  path(e);
+  g.lineWidth = 10;
+  return g.isPointInStroke(a * devicePixelRatio, b * devicePixelRatio);
 }
 function hit(a, b) {
+  const secilebilir = (e) => layer(e.layer).v && !layer(e.layer).kilit;
   for (let i = D.e.length - 1; i >= 0; i--) {
-    const e = D.e[i];
-    if (!layer(e.layer).v || layer(e.layer).kilit) continue;
-    if (e.t == 'P' || e.t == 'T') {
-      const s = S(e.p[0]);
-      if (Math.hypot(s[0] - a, s[1] - b) < 9) return e;
-    } else {
-      path(e);
-      g.lineWidth = 10;
-      if (g.isPointInStroke(a * devicePixelRatio, b * devicePixelRatio)) return e;
-    }
+    const e = D.e[i],
+      vur = TUR[e.t]?.vur || objeVur;
+    if (secilebilir(e) && vur(e, a, b)) return e;
+  }
+  // hiçbir çizgiye denk gelmedi: içi tıklanabilen türler (tablo, resim)
+  const q = U(a, b);
+  for (const [t, { icAlan }] of Object.entries(TUR)) {
+    const e = icAlan && D.e.findLast((e) => e.t == t && secilebilir(e) && halkaIcinde(q, icAlan(e)));
+    if (e) return e;
   }
 }
 function arc3(a, b, c) {
@@ -415,13 +494,25 @@ function arc3(a, b, c) {
 // Her araç kendi tıklama ve bitirme (Enter) işini bu tablolara yazar
 const ARAC = {},
   BITIR = {};
+// yeni nesne çizen araçlar kilitli tabakada çalışmaz
+const CIZEN = new Set(['P', 'L', 'PL', 'PG', 'C', 'A', 'T', 'AB', 'SP', 'SK', 'EL', 'EY', 'C2', 'C3', 'YM', 'RB']);
 async function point(p) {
   p = [p[0], p[1], p[2] || 0];
+  if (CIZEN.has(tool) && layer(cur).kilit) {
+    $('#hint').textContent = `“${cur}” tabakası kilitli: çizim yapılamaz`;
+    return;
+  }
+  if (['L', 'PL', 'PG'].includes(tool) && pts.length && dist(pts.at(-1), p) < 0.001) {
+    $('#hint').textContent = 'Bu nokta öncekiyle aynı, alınmadı';
+    return;
+  }
   if (ARAC[tool]) return ARAC[tool](p);
   if (tool == 'P') {
     const n = await sor('Nokta adı', num);
     if (n === null) return;
+    const ayni = n && D.e.some((e) => e.t == 'P' && e.name === n);
     add({ t: 'P', p: [p], name: n });
+    $('#hint').textContent = ayni ? `Uyarı: “${n}” adlı başka nokta var (geri al: Ctrl+Z)` : TOOLS.P[1];
     if (+n) num = +n + 1;
     return;
   }
@@ -463,12 +554,21 @@ async function point(p) {
 function transform(f, k = 1, ang = (a) => a, flip = false, copy = false) {
   mark();
   const out = [];
+  let atlanan = 0;
   for (const e of sel) {
+    if (!copy && kilitliNokta(e)) {
+      atlanan++;
+      continue;
+    }
     const n = copy ? structuredClone(e) : e;
+    if (copy) delete n.kilit;
     noktaDonustur(n, f);
+    // tarama açısı (derece) nesneyle birlikte döner ve aynalanır
+    if (n.tarama) n.tarama = { ...n.tarama, aci: (ang((n.tarama.aci * Math.PI) / 180) * 180) / Math.PI };
     if (n.r) n.r *= k;
-    if (n.t == 'T') {
+    if (n.t == 'T' || n.t == 'TB') {
       if (n.h) n.h *= k;
+      if (n.t == 'TB' && n.en) n.en = n.en.map((v) => v * k);
       if (!flip) n.rot = (ang(((n.rot || 0) * Math.PI) / 200) * 200) / Math.PI;
     }
     if (n.t == 'A') {
@@ -476,6 +576,24 @@ function transform(f, k = 1, ang = (a) => a, flip = false, copy = false) {
         b = norm(ang(n.a1));
       n.a0 = flip ? b : a;
       n.a1 = flip ? a : b;
+    }
+    if (n.t == 'E') {
+      n.rx *= k;
+      n.ry *= k;
+      n.rot = (norm(ang(((n.rot || 0) * Math.PI) / 200)) * 200) / Math.PI;
+      // aynalamada yayın yönü ters döner
+      if (flip && elipsYayi(n)) [n.a0, n.a1] = [norm(-n.a1), norm(-n.a0)];
+    }
+    if (n.t == 'I') {
+      n.sx = (n.sx ?? 1) * k;
+      n.sy = (n.sy ?? 1) * k * (flip ? -1 : 1);
+      n.rot = (norm(ang(((n.rot || 0) * Math.PI) / 200)) * 200) / Math.PI;
+    }
+    if (n.t == 'R') {
+      n.w *= k;
+      n.yuk *= k;
+      n.rot = (norm(ang(((n.rot || 0) * Math.PI) / 200)) * 200) / Math.PI;
+      if (flip) n.ayna = !n.ayna;
     }
     out.push(n);
   }
@@ -496,6 +614,7 @@ function transform(f, k = 1, ang = (a) => a, flip = false, copy = false) {
   pts = [];
   refresh();
   setTool('sec');
+  kilitUyar(atlanan);
 }
 const ask = async (m, d) => parseFloat(((await sor(m, d)) || '').replace(',', '.'));
 async function modify() {
@@ -551,9 +670,11 @@ async function modify() {
 const verts = (e) => (e.closed ? [...e.p, e.p[0]] : e.p);
 const lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t).slice(0, 3);
 function cross(a, b, e) {
+  if (TUR[e.t]?.sinir) e = TUR[e.t].sinir(e);
   const out = [],
     dx = b[0] - a[0],
     dy = b[1] - a[1];
+  if (e.delik) for (const h of e.delik) out.push(...cross(a, b, { t: 'L', closed: true, p: h }));
   if (e.t == 'L') {
     const q = verts(e);
     for (let i = 1; i < q.length; i++) {
@@ -658,7 +779,7 @@ function edit(a, b) {
     return;
   }
   const e = hit(a, b);
-  if (!e || !(e.t == 'L' || e.r)) {
+  if (!e || !(e.t == 'L' || e.t == 'SP' || e.r)) {
     $('#hint').textContent = 'Bir çizgi, alan, yay veya daire tıklayın';
     return;
   }
@@ -666,6 +787,11 @@ function edit(a, b) {
 }
 function finish() {
   if (BITIR[tool]) return BITIR[tool]();
+  // eksik ya da alansız köşeler atılmaz; kullanıcı devam eder veya Esc ile vazgeçer
+  if (tool == 'PG' && pts.length && (pts.length < 3 || area(pts) < 1e-6)) {
+    $('#hint').textContent = 'Alan için aynı doğru üzerinde olmayan en az 3 köşe gerekir (Esc: vazgeç)';
+    return;
+  }
   if ((tool == 'PL' && pts.length > 1) || (tool == 'PG' && pts.length > 2))
     add({ t: 'L', p: pts, closed: tool == 'PG' });
   if (tool == 'PG' && kendiniKesiyor(pts))
@@ -724,6 +850,8 @@ cv.onwheel = (v) => {
   view.x = p[1] + (view.x - p[1]) / f;
   draw();
 };
+// Enter, yazılan noktanın açtığı pencereyi de hemen onaylamasın
+$('#in').addEventListener('keydown', (v) => v.key == 'Enter' && v.preventDefault());
 $('#in').onkeydown = (v) => {
   if (v.key != 'Enter') return;
   let s = v.target.value.trim();
@@ -734,9 +862,12 @@ $('#in').onkeydown = (v) => {
   }
   const last = pts.at(-1);
   let p;
+  // boş parça Number() ile 0 sayılır; eksik giriş koordinat üretmesin
+  const sayi = (x) => (x.trim() ? Number(x) : NaN);
   if (s.includes('<')) {
-    const [d, a] = s.split('<').map(Number);
-    if (last && isFinite(d + a))
+    const parca = s.split('<'),
+      [d, a] = parca.map(sayi);
+    if (last && parca.length == 2 && isFinite(d + a))
       p = [
         last[0] + d * Math.sin((a * Math.PI) / 200),
         last[1] + d * Math.cos((a * Math.PI) / 200),
@@ -746,15 +877,16 @@ $('#in').onkeydown = (v) => {
     const rel = s[0] == '@',
       n = s
         .replace('@', '')
-        .split(/[,; ]+/)
-        .map(Number);
-    if (n.every(isFinite)) {
+        .trim()
+        .split(/\s*[,;]\s*|\s+/)
+        .map(sayi);
+    if (n.length <= 3 && n.every(isFinite)) {
       if (n.length == 1 && tool == 'C' && last && n[0] > 0) {
         add({ t: 'C', p: [last], r: n[0] });
         pts = [];
         return;
       }
-      if (n.length > 1 && (!rel || last)) p = rel ? [last[0] + n[0], last[1] + n[1], last[2]] : n;
+      if (n.length > 1 && (!rel || last)) p = rel ? [last[0] + n[0], last[1] + n[1], (last[2] || 0) + (n[2] || 0)] : n;
     }
   }
   if (!p) {
@@ -790,11 +922,31 @@ onkeydown = (v) => {
     step(redo, hist);
   }
 };
+let sigdirKare = 0;
+// yumuşak geçiş; ayarlardan kapatılabilir
 function fit() {
+  cancelAnimationFrame(sigdirKare);
+  const a = { ...view };
+  sigdir();
+  const b = { ...view };
+  if (typeof ayar == 'undefined' || !ayar.animasyon || (a.k == b.k && a.y == b.y && a.x == b.x)) return;
+  view = { ...a };
+  const t0 = performance.now();
+  const adim = (t) => {
+    const u = Math.min(1, Math.max(0, (t - t0) / 280)),
+      e = 1 - (1 - u) ** 3;
+    view = { y: a.y + (b.y - a.y) * e, x: a.x + (b.x - a.x) * e, k: a.k * (b.k / a.k) ** e };
+    draw();
+    if (u < 1) sigdirKare = requestAnimationFrame(adim);
+  };
+  sigdirKare = requestAnimationFrame(adim);
+}
+for (const t of ['wheel', 'pointerdown']) cv.addEventListener(t, () => cancelAnimationFrame(sigdirKare));
+function sigdir() {
   const q = [];
   for (const e of D.e.filter((e) => !layer(e.layer).don))
-    for (const p of e.p) {
-      const r = e.r || 0;
+    for (const p of e.t == 'TB' ? tabloKoseleri(e) : e.t == 'R' ? resimKoseleri(e) : e.p) {
+      const r = e.r || (e.t == 'E' ? Math.max(e.rx, e.ry) : 0);
       q.push([p[0] - r, p[1] - r], [p[0] + r, p[1] + r]);
     }
   if (!q.length) return;
@@ -822,7 +974,8 @@ function down(name, text) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
-$('#save').onclick = () => down('proje.emv', JSON.stringify(D));
+// kullanılmayan resim verisi dosyaya yazılmaz
+$('#save').onclick = () => down('proje.emv', JSON.stringify(D.resim ? { ...D, resim: resimKullanilan(D.resim) } : D));
 $('#ncn').onclick = () =>
   down(
     'noktalar.ncn',
@@ -871,7 +1024,12 @@ function bulgeBul(p, closed) {
   if (!closed) out.push([q.at(-1)[0], q.at(-1)[1], 0]);
   return var_ ? out : null;
 }
+// Resimli projede zip, diğerlerinde tek DXF dosyası iner
 $('#dxf').onclick = () => {
+  if (!resimliDxfVer()) down('cizim.dxf', blokluDxfMetni(D.e));
+};
+// Nesne listesini R12 DXF metnine çevirir (indirmez)
+function dxfMetni(liste) {
   const o = [],
     w = (...a) => o.push(...a),
     xyz = (p) => w(10, p[0], 20, p[1], 30, p[2] || 0),
@@ -884,16 +1042,20 @@ $('#dxf').onclick = () => {
   }
   w(0, 'ENDTAB', 0, 'TABLE', 2, 'LAYER', 70, D.ly.length);
   for (const l of D.ly) w(0, 'LAYER', 2, esc(l.n), 70, (l.don ? 1 : 0) + (l.kilit ? 4 : 0), 62, aci(l.c), 6, DXF_TIP[l.tip]?.[0] || 'CONTINUOUS');
-  w(0, 'ENDTAB', 0, 'ENDSEC', 0, 'SECTION', 2, 'ENTITIES');
-  for (const e of D.e.flatMap((o) => [...halkaObjeleri(o), ...taramaObjeleri(o), ...liderObjeleri(o)])) {
-    const l = esc(e.layer);
+  w(0, 'ENDTAB');
+  if (liste.some((e) => e.delik?.length)) w(0, 'TABLE', 2, 'APPID', 70, 1, 0, 'APPID', 2, 'EMVALIS', 70, 0, 0, 'ENDTAB');
+  w(0, 'ENDSEC', 0, 'SECTION', 2, 'ENTITIES');
+  // kendi DXF metni olan türlerden (elips, spline) burada yalnız tarama çizgileri yazılır
+  for (const e of liste.flatMap((o) => (TUR[o.t]?.dxf ? taramaObjeleri(o) : [...halkaObjeleri(o), ...taramaObjeleri(o), ...liderObjeleri(o)]))) {
+    const l = esc(e.layer),
+      xd = e.halka ? [1001, 'EMVALIS', 1000, 'HALKA:' + e.halka.join(':')] : [];
     const z = e.p[0][2] || 0,
       // yaylı (2B) çoklu çizgi tek kot taşıyabilir
       yayli = e.t == 'L' && e.p.every((p) => Math.abs((p[2] || 0) - z) < 1e-4) && bulgeBul(e.p, e.closed);
     if (yayli) {
       w(0, 'POLYLINE', 8, l, ...stilKod(e), 66, 1);
       xyz([0, 0, z]);
-      w(70, e.closed ? 1 : 0);
+      w(70, e.closed ? 1 : 0, ...xd);
       for (const [x, y, b] of yayli) {
         w(0, 'VERTEX', 8, l);
         xyz([x, y, z]);
@@ -901,7 +1063,7 @@ $('#dxf').onclick = () => {
       }
       w(0, 'SEQEND');
     } else if (e.t == 'L') {
-      w(0, 'POLYLINE', 8, l, ...stilKod(e), 66, 1, 70, e.closed ? 9 : 8);
+      w(0, 'POLYLINE', 8, l, ...stilKod(e), 66, 1, 70, e.closed ? 9 : 8, ...xd);
       for (const p of e.p) {
         w(0, 'VERTEX', 8, l);
         xyz(p);
@@ -934,16 +1096,17 @@ $('#dxf').onclick = () => {
   }
   // etiket yazıları: kâğıtta 2,5 mm olacak yükseklik (proje ölçeğine göre)
   const eh = (2.5 * (D.ayar?.olcek || 1000)) / 1000;
-  for (const e of D.e) {
+  for (const e of liste) {
     const et = etiket(e);
     if (!et) continue;
     w(0, 'TEXT', 8, esc(e.layer));
     xyz(et.p);
     w(40, eh, 1, esc(et.text), 72, 1, 11, et.p[0], 21, et.p[1], 31, et.p[2]);
   }
+  for (const e of liste) if (TUR[e.t]?.dxf) w(TUR[e.t].dxf(e));
   w(0, 'ENDSEC', 0, 'EOF');
-  down('cizim.dxf', o.join('\r\n'));
-};
+  return o.join('\r\n');
+}
 function yaylar(p, closed) {
   const o = [];
   for (let i = 0; i < p.length; i++) {

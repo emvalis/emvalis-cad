@@ -39,8 +39,10 @@ cv.onpointerup = (v) => {
   tasi = null;
   if (oldu) {
     mark();
-    for (const o of sel) noktaDonustur(o, (p) => [p[0] + dy, p[1] + dx, p[2] || 0]);
+    const tasinan = [...sel].filter((o) => !kilitliNokta(o));
+    for (const o of tasinan) noktaDonustur(o, (p) => [p[0] + dy, p[1] + dx, p[2] || 0]);
     refresh();
+    kilitUyar(sel.size - tasinan.length);
   } else {
     sel = new Set(grupUyeleri(e));
     draw();
@@ -50,9 +52,7 @@ cv.addEventListener('pointercancel', () => {
   tasi = null;
   draw();
 });
-const zemin0 = altlikCiz;
-altlikCiz = () => {
-  zemin0();
+olay.dinle('altlik-cizildi', () => {
   let d = tasi?.oldu ? [tasi.dy, tasi.dx] : null;
   if (!d && (tool == 'mv' || tool == 'cp') && pts.length == 1 && mouse)
     d = [mouse[0] - pts[0][0], mouse[1] - pts[0][1]];
@@ -72,4 +72,4 @@ altlikCiz = () => {
     }
   }
   g.restore();
-};
+});

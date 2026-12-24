@@ -22,6 +22,7 @@ const ADIM = {
   TR: ['Silinecek parçayı tıklayın'],
   EX: ['Uzatılacak ucu tıklayın'],
   IF: ['Alanın ayrım kenarını tıklayın'],
+  YI: ['Referans kenarı, parçaların başlayacağı uca yakın tıklayın'],
   DK: ['İlk köşe', 'Karşı köşe'],
   OL: ['İlk nokta', 'İkinci nokta', 'Ölçü hattının yeri'],
   ZW: ['İlk köşe', 'Karşı köşe'],
@@ -40,18 +41,9 @@ let bekleyen = null,
 const dg = (ad, f, c = '') => el('button', { textContent: ad, onclick: f, className: c });
 const komutCalistir = (ad) => kaynak(ad)?.click();
 
-// Seçim isteyen araçlar: hata vermek yerine önce seçtir
-const setTool0 = setTool;
-setTool = (t) => {
-  if (['mv', 'cp', 'ro', 'sc', 'mr'].includes(t) && !sel.size) {
-    setTool0('sec');
-    bekleyen = t;
-  } else {
-    bekleyen = null;
-    setTool0(t);
-  }
-  draw();
-};
+// Seçim isteyen araç seçimsiz istenirse, seçim bitene kadar bekletilir
+olay.dinle('arac-istendi', () => (bekleyen = null));
+olay.dinle('secim-gerekli', (t) => (bekleyen = t));
 const devam = () => {
   if (!sel.size) return toast('Önce en az bir obje seçin');
   setTool(bekleyen);
@@ -59,7 +51,7 @@ const devam = () => {
 const iptal = () => {
   bekleyen = null;
   sel.clear();
-  setTool0('sec');
+  setTool('sec');
 };
 
 function rehber() {
@@ -111,12 +103,10 @@ function rehber() {
   if (kapali == 2 && n == 2) l.push('Tevhit');
   for (const k of l) secBar.append(dg(k, () => komutCalistir(k)));
 }
-const draw9 = draw;
-draw = () => {
-  draw9();
+olay.dinle('cizim-istendi', () => {
   rehber();
   if (!pts.length) olcu.hidden = true;
-};
+});
 
 // İmleç yanında canlı mesafe ve semt
 cv.addEventListener('pointermove', (v) => {
@@ -217,11 +207,7 @@ sag_.prepend(dg('⌕ Komut ara  Ctrl+K', paletAc, 'ara'));
 // Dosyaya kaydedilmemiş değişiklik göstergesi
 const kirli = el('span', { id: 'kirli', textContent: '● Dosyaya kaydedilmedi', hidden: true });
 $('#cmd').append(kirli);
-const mark0 = mark;
-mark = () => {
-  mark0();
-  kirli.hidden = false;
-};
+olay.dinle('isaretlendi', () => (kirli.hidden = false));
 const kaydet0 = $('#save').onclick;
 $('#save').onclick = () => {
   kaydet0();

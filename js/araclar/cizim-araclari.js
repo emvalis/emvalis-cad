@@ -154,9 +154,19 @@ async function birlestirCizgi() {
   refresh();
 }
 async function patlat() {
-  const s = secili().filter((e) => e.t == 'L');
+  const s = secili().filter((e) => e.t == 'L' || e.t == 'TB' || e.t == 'E');
   mark();
   for (const e of s) {
+    if (e.t == 'TB') {
+      D.e.splice(D.e.indexOf(e), 1, ...tabloObjeleri(e));
+      continue;
+    }
+    if (e.t == 'E') {
+      // elips önce kapalı alana (yay ise açık çizgiye) döner; kenarlarına ayırmak için yeniden patlatılır
+      const { rx, ry, rot, a0, a1, ...ortak } = e;
+      D.e.splice(D.e.indexOf(e), 1, { ...ortak, t: 'L', closed: !elipsYayi(e), p: elipsNoktalari(e) });
+      continue;
+    }
     const q = verts(e);
     D.e.splice(
       D.e.indexOf(e),
@@ -172,7 +182,7 @@ async function patlat() {
 async function tabakaTasi() {
   secili();
   mark();
-  for (const e of sel) e.layer = cur;
+  for (const e of sel) if (!kilitliNokta(e)) e.layer = cur;
   refresh();
 }
 async function tabakaAd() {
@@ -187,6 +197,7 @@ async function tabakaAd() {
 }
 async function tabakaSil() {
   if (D.ly.length < 2) throw 'Son tabaka silinemez';
+  if (D.e.some((e) => e.layer == cur && kilitliNokta(e))) throw 'Tabakada kilitli nokta var, silinemez';
   if (!(await onay(`"${cur}" tabakası ve objeleri silinsin mi?`))) return;
   mark();
   D.e = D.e.filter((e) => e.layer != cur);

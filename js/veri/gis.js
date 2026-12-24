@@ -1,5 +1,5 @@
 // A5 GeoJSON ve Shapefile al/ver (öznitelikler e.oz içinde korunur)
-const TABAN_OZ = ['tabaka', 'ad', 'kot', 'kod', 'yazi'];
+const TABAN_OZ = ['tabaka', 'ad', 'kot', 'kod', 'yazi', 'aciklama', 'sinif', 'kilit'];
 function geoNesneleri(wgs) {
   let don = (p) => [p[0], p[1], p[2] || 0];
   if (wgs) {
@@ -10,16 +10,16 @@ function geoNesneleri(wgs) {
       return [lon, lat, p[2] || 0];
     };
   }
-  return D.e
-    .filter((e) => layer(e.layer).v)
+  return blokDuz(D.e)
+    .filter((e) => layer(e.layer).v && e.t != 'TB' && e.t != 'R')
     .map((e) => {
       const q = (e.t == 'P' || e.t == 'T' ? e.p : parcalar(e)).map(don),
         nokta = e.t == 'P' || e.t == 'T',
-        alan = !nokta && (e.closed || e.t == 'C');
+        alan = !nokta && (e.closed || e.t == 'C' || (e.t == 'E' && !elipsYayi(e)));
       if (alan && String(q[0]) != String(q.at(-1))) q.push(q[0]);
       return {
         type: 'Feature',
-        properties: { ...e.oz, tabaka: e.layer, ...(e.name && { ad: e.name }), ...(e.t == 'P' && { kot: e.p[0][2] || 0 }), ...(e.kod && { kod: e.kod }), ...(e.text && { yazi: e.text }) },
+        properties: { ...e.oz, tabaka: e.layer, ...(e.name && { ad: e.name }), ...(e.t == 'P' && { kot: e.p[0][2] || 0 }), ...(e.kod && { kod: e.kod }), ...(e.acik && { aciklama: e.acik }), ...(e.sinif && { sinif: e.sinif }), ...(e.kilit && { kilit: 1 }), ...(e.text && { yazi: e.text }) },
         geometry: nokta ? { type: 'Point', coordinates: q[0] } : alan ? { type: 'Polygon', coordinates: [q, ...(e.delik || []).map((h) => [...h, h[0]].map(don))] } : { type: 'LineString', coordinates: q },
       };
     });
@@ -50,7 +50,7 @@ function geoAl(liste, hedef, tabakaAdi) {
     if (t == 'Point') {
       const p = don(c);
       if (!p[2] && +al('kot')) p[2] = +al('kot');
-      yeni.push(al('yazi') ? { ...ortak, t: 'T', p: [p], text: String(al('yazi')) } : { ...ortak, t: 'P', p: [p], name: String(al('ad') ?? '') });
+      yeni.push(al('yazi') ? { ...ortak, t: 'T', p: [p], text: String(al('yazi')) } : { ...ortak, t: 'P', p: [p], name: String(al('ad') ?? ''), ...(al('aciklama') && { acik: String(al('aciklama')) }), ...(al('sinif') && { sinif: String(al('sinif')) }), ...(+al('kilit') === 1 && { kilit: true }) });
     } else if (t == 'LineString') yeni.push({ ...ortak, t: 'L', p: c.map(don) });
     else if (t == 'Polygon') {
       // dış halkanın içindekiler delik, dışındakiler ayrı alan

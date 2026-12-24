@@ -42,7 +42,8 @@ function yaricapOlcu(e, yer, cap) {
     if (!l) return;
     mark();
     ensure('OLCU');
-    D.e.push(...l.map((x) => ({ layer: 'OLCU', ...x })));
+    const grup = yeniKimlik(); // ölçü parçaları birlikte seçilir
+    D.e.push(...l.map((x) => ({ layer: 'OLCU', grup, ...x })));
     refresh();
   };
   ARAC.OR = ARAC.OC = (p) => {

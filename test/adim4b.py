@@ -13,6 +13,8 @@ with sync_playwright() as p:
     return {eski,mo:r.mo,ters:Math.max(...geri.map((v,i)=>Math.abs(v-X[i])))}}""")
     print(r,err)
     assert not err and r['mo']<0.02 and r['ters']<1e-6
-    o=b.new_page(); o.goto('file:///tmp/orig/index.html'); o.wait_for_timeout(800)
-    e=o.evaluate("datum(39,33,100,'ED50','ITRF')") if pathlib.Path('/tmp/orig/index.html').exists() else r['eski']
+    var=pathlib.Path('/tmp/orig/index.html').exists()
+    o=b.new_page()
+    if var: o.goto('file:///tmp/orig/index.html'); o.wait_for_timeout(800)
+    e=o.evaluate("datum(39,33,100,'ED50','ITRF')") if var else r['eski']
     assert max(abs(a-b) for a,b in zip(e,r['eski']))<1e-9, 'varsayılan dönüşüm değişti'

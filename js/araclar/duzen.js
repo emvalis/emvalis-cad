@@ -32,6 +32,7 @@ function kesisimBol() {
   const hedef = (sel.size ? [...sel] : D.e.filter((e) => !e.closed)).filter((e) => e.t == 'L' && acik_(e)),
     kesen = D.e.filter((e) => layer(e.layer).v && (e.t == 'L' || e.r)).map((e) => ({ e, k: sinirKutu(e) }));
   if (!hedef.length) throw 'Bölünecek çizgi yok';
+  if (hedef.some((e) => e.delik)) throw 'Delikli alan bölünemez; önce delikleri ayırın.';
   if (hedef.length * kesen.length > 2e7) throw 'Çok fazla obje: önce bölünecek çizgileri seçin';
   const yeni = new Map();
   for (const e of hedef) {
@@ -97,10 +98,10 @@ function daireKesim(e, digerleri) {
     out = [];
   for (const k of digerleri) {
     if (k.t == 'L') {
-      const q = verts(k);
-      for (let i = 1; i < q.length; i++)
-        for (const t of cross(q[i - 1], q[i], C))
-          if (t > -1e-9 && t < 1 + 1e-9) out.push(aciBul(o, lerp(q[i - 1], q[i], t)));
+      for (const q of [verts(k), ...(k.delik || []).map((h) => [...h, h[0]])])
+        for (let i = 1; i < q.length; i++)
+          for (const t of cross(q[i - 1], q[i], C))
+            if (t > -1e-9 && t < 1 + 1e-9) out.push(aciBul(o, lerp(q[i - 1], q[i], t)));
     } else if (k.r) {
       const d = dist(o, k.p[0]);
       if (!d || d > e.r + k.r || d < Math.abs(e.r - k.r)) continue;
@@ -116,8 +117,27 @@ function daireKesim(e, digerleri) {
   }
   return out;
 }
+// Delikli alanda yalnız tıklanan halka budanır; diğer halkalar kaybolmaz
+function budaDelikli(e, p, digerleri) {
+  const H = [e.p, ...e.delik],
+    uzak = H.map((h) => near([...h, h[0]], p).d),
+    i = uzak.indexOf(Math.min(...uzak)),
+    cizgi = (h) => ({ t: 'L', closed: true, layer: e.layer, renk: e.renk, kal: e.kal, tip: e.tip, p: h }),
+    halka = i ? cizgi(H[i]) : { ...e, delik: undefined },
+    s = budaObje(halka, p, digerleri);
+  if (typeof s == 'string') return s;
+  if (!i) {
+    // dış sınır açıldı: alan kalmaz, delikler bağımsız kapalı çizgi olur
+    for (const x of s) delete x.delik;
+    return [...s, ...e.delik.map(cizgi)];
+  }
+  const kalan = { ...e, delik: e.delik.filter((_, j) => j != i - 1) };
+  if (!kalan.delik.length) delete kalan.delik;
+  return [kalan, ...s];
+}
 // Yeni obje listesi veya hata metni döner
 function budaObje(e, p, digerleri) {
+  if (TUR[e.t]?.buda) return TUR[e.t].buda(e, p, digerleri);
   if (e.r) {
     const tam = e.t == 'C',
       a0 = tam ? aciBul(e.p[0], p) : e.a0,
@@ -135,7 +155,7 @@ function budaObje(e, p, digerleri) {
     if (lo === undefined && hi === undefined) return 'Bu parçayı kesen obje yok';
     return [...(lo === undefined ? [] : [yay(0, lo)]), ...(hi === undefined ? [] : [yay(hi, boy)])];
   }
-  if (e.delik) return 'Önce delikleri ayırın';
+  if (e.delik) return budaDelikli(e, p, digerleri);
   if (e.olcu) return 'Ölçüyü değiştirmek için önce patlatın';
   const q = verts(e),
     L = q.length - 1,
@@ -171,6 +191,7 @@ function budaObje(e, p, digerleri) {
   return parca.filter((r) => r.length > 1).map((r) => ({ ...e, p: r }));
 }
 function uzatObje(e, p, digerleri) {
+  if (TUR[e.t]?.uzat) return TUR[e.t].uzat(e, p, digerleri);
   if (e.t == 'A') {
     const boy = norm(e.a1 - e.a0),
       bas = norm(aciBul(e.p[0], p) - e.a0) < boy / 2,
@@ -213,7 +234,7 @@ function citUygula(a, b, islem) {
   const sinir = gorunen(),
     yeni = new Map();
   for (const e of sinir) {
-    if (layer(e.layer).kilit || !(e.t == 'L' || e.r)) continue;
+    if (layer(e.layer).kilit || !(e.t == 'L' || e.t == 'SP' || e.r)) continue;
     const t = cross(a, b, e).find((t) => t >= 0 && t <= 1);
     if (t === undefined) continue;
     const s = islem(

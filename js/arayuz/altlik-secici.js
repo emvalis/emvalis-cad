@@ -170,9 +170,7 @@ dugme(yuzen, 'Konumum', konum, 'M12 21s7-6 7-11a7 7 0 00-14 0c0 5 7 11 7 11zM12 
 dugme(bos, 'Dosya aç', () => $('#file').click());
 dugme(bos, 'Örnek proje', ornek);
 dugme(bos, 'Altlık harita', haritaAc);
-const eskiCiz = draw;
-draw = () => {
+olay.dinle('cizim-istendi', () => {
   bos.hidden = !!(D.e.length || alt || raster || pts.length || tool != 'sec');
-  eskiCiz();
-};
+});
 draw();
