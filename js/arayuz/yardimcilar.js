@@ -12,8 +12,8 @@ addEventListener('drop', (v) => {
   v.preventDefault();
   const f = v.dataTransfer.files[0];
   if (!f) return;
-  if (!/\.(emv|json|dxf|ncn|txt)$/i.test(f.name))
-    return bildir('Desteklenen dosyalar: EMV, JSON, DXF, NCN, TXT');
+  if (!/\.(emv|json|dxf|dwg|ncz|ncn|txt)$/i.test(f.name))
+    return bildir('Desteklenen dosyalar: EMV, JSON, DXF, DWG, NCZ, NCN, TXT');
   $('#file').onchange({ target: { files: [f], value: '' } });
 });
 const sag = document.createElement('div');
@@ -24,6 +24,16 @@ const komut = (ad) =>
   [...document.querySelectorAll('button')]
     .find((b) => b.textContent == ad && b.parentNode != sag)
     ?.click();
+// GA-17: son komutu hatırla
+let sonKomut = '';
+addEventListener(
+  'click',
+  (v) => {
+    const b = v.target.closest?.('button');
+    if (b && !sag.contains(b) && IKON2[b.textContent]) sonKomut = b.textContent;
+  },
+  true,
+);
 cv.addEventListener('contextmenu', (v) => {
   if (tool != 'sec') return;
   const e = hit(v.offsetX, v.offsetY);
@@ -31,10 +41,16 @@ cv.addEventListener('contextmenu', (v) => {
     sel = new Set([e]);
     draw();
   }
+  // tabloda sağ tıklanan hücre, satır/sütun penceresine hazır gelir
+  const tablo = sel.size == 1 && e?.t == 'TB';
+  if (tablo) tabloSonHucre = tabloHucre(e, v.offsetX, v.offsetY) || tabloSonHucre;
   sag.textContent = '';
-  for (const n of sel.size
-    ? ['Özellikler', 'Taşı', 'Kopyala', 'Döndür', 'Sil', 'Seçileni aktif tabakaya al']
-    : ['Tümünü göster', 'Geri al', 'Yinele', 'Nokta bul']) {
+  const liste = sel.size
+    ? [...(tablo ? ['Tablo satır/sütun', 'Tablo CSV ver'] : []), 'Özellikler', 'Taşı', 'Kopyala', 'Döndür', 'Sil', 'Seçileni aktif tabakaya al']
+    : ['Geri al', 'Yinele', 'Nokta bul'];
+  liste.push('Ekrana sığdır', 'Pencere büyüt', 'Önceki görünüm');
+  if (sonKomut) liste.unshift(sonKomut);
+  for (const n of new Set(liste)) {
     const b = document.createElement('button');
     b.textContent = n;
     b.onclick = () => {
@@ -61,7 +77,8 @@ m taşı  k kopyala r döndür  ol ölçekle  ay aynala
 p paralel  b buda  u uzat   ou ölçülendir
 
 Fare: tekerlek yakınlaştırır, orta tuş kaydırır,
-sağ tık çizimi bitirir veya menü açar, çift tık özellikler.
+sağ tık çizimi bitirir veya menü açar, çift tık özellikler;
+yazı, lider ve tablo hücresinde yerinde düzenleme (Esc: vazgeç).
 Dosyayı ekrana sürükleyip bırakabilirsiniz.
 Koordinat: Y,X  |  @dY,dX  |  mesafe<semt`;
 {

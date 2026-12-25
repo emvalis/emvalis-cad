@@ -35,6 +35,9 @@ const dxfCiftler = (metin) => {
 // 0 kodunda başlayan kayıtlara ayırır
 const dxfKayitlar = (ciftler) => ciftler.reduce((l, c) => (c[0] == 0 ? l.push([c]) : l.at(-1)?.push(c), l), []);
 
+// ELLIPSE ve SPLINE de R12’de yok: çıktıda varsa dosya AutoCAD 2000 biçiminde verilir
+const surumluDxf = (r12) => (/\n0\r\n(ELLIPSE|SPLINE)\r\n/.test(r12) ? dxfR2000(r12, [], []) : r12);
+
 function dxfR2000(r12, resimler, dosyalar) {
   let sayac = 0x100;
   const yeni = () => (sayac++).toString(16).toUpperCase(),
@@ -47,16 +50,17 @@ function dxfR2000(r12, resimler, dosyalar) {
     kok = iskelet.find((k) => k.some((c) => c[1] == 'ACAD_IMAGE_DICT')),
     resimSozluk = kok[kok.findIndex((c) => c[1] == 'ACAD_IMAGE_DICT') + 1][1];
   // --- tablolar ---
-  const tablo = { LTYPE: [], LAYER: [], APPID: [] };
+  const tablo = { LTYPE: [], LAYER: [], APPID: [], STYLE: [], BLOCK_RECORD: [] };
   for (const k of kaynak) {
     const tur = k[0][1];
-    if (!tablo[tur]) continue;
+    if (!tablo[tur] || tur == 'BLOCK_RECORD') continue;
     const bas = (sinif) => [[0, tur], [5, yeni()], [330, tutamac(bul('TABLE', tur))], [100, 'AcDbSymbolTableRecord'], [100, sinif]];
     if (tur == 'LTYPE') {
       if (deger(k, 2) == 'CONTINUOUS') continue; // iskelette var
       const i = k.findIndex((c) => c[0] == 40);
       tablo.LTYPE.push([...bas('AcDbLinetypeTableRecord'), ...k.slice(1, i + 1), ...k.slice(i + 1).flatMap((c) => [c, [74, 0]])]);
     } else if (tur == 'LAYER') tablo.LAYER.push([...bas('AcDbLayerTableRecord'), ...k.slice(1), [370, -3], [390, 13]]);
+    else if (tur == 'STYLE') tablo.STYLE.push([...bas('AcDbTextStyleTableRecord'), ...k.slice(1)]);
     else tablo.APPID.push([...bas('AcDbRegAppTableRecord'), ...k.slice(1)]);
   }
   // --- nesneler ---
@@ -64,27 +68,54 @@ function dxfR2000(r12, resimler, dosyalar) {
     ortak = (tur, k, h, sahip) => [[0, tur], [5, h], [330, sahip], [100, 'AcDbEntity'], ...[8, 6, 62].flatMap((kod) => k.filter((c) => c[0] == kod))],
     ozel = (k) => k.slice(1).filter((c) => ![8, 6, 62].includes(c[0]) && c[0] < 1000),
     ek = (k) => k.filter((c) => c[0] >= 1000),
-    SINIF = { POINT: 'AcDbPoint', CIRCLE: 'AcDbCircle', ELLIPSE: 'AcDbEllipse', SPLINE: 'AcDbSpline', TEXT: 'AcDbText' };
-  const basla = kaynak.findIndex((k) => deger(k, 2) == 'ENTITIES');
-  let cizgi = null; // açık POLYLINE
-  for (const k of kaynak.slice(basla + 1)) {
+    SINIF = { POINT: 'AcDbPoint', CIRCLE: 'AcDbCircle', ELLIPSE: 'AcDbEllipse', SPLINE: 'AcDbSpline', TEXT: 'AcDbText', SOLID: 'AcDbTrace' };
+  // BLOCKS ve ENTITIES bölümleri aynı döngüden geçer; sahip = nesnenin bağlı olduğu kayıt
+  const bolumBul = (ad) => kaynak.findIndex((k) => k[0][1] == 'SECTION' && deger(k, 2) == ad),
+    blokBas = bolumBul('BLOCKS'),
+    govde = (i) => kaynak.slice(i + 1, kaynak.findIndex((k, j) => j > i && k[0][1] == 'ENDSEC')),
+    blokNesne = [];
+  let cizgi = null, // açık POLYLINE
+    ekleme = null, // ATTRIB bekleyen INSERT
+    sahip = modelUzayi,
+    hedef = nesne;
+  for (const k of [...(blokBas < 0 ? [] : govde(blokBas)), ['SON'], ...govde(bolumBul('ENTITIES'))]) {
+    if (k[0] == 'SON') {
+      sahip = modelUzayi;
+      hedef = nesne;
+      continue;
+    }
     const tur = k[0][1];
-    if (tur == 'ENDSEC') break;
     const h = yeni();
-    if (tur == 'POLYLINE') {
+    if (tur == 'BLOCK') {
+      sahip = yeni();
+      hedef = blokNesne;
+      tablo.BLOCK_RECORD.push([[0, 'BLOCK_RECORD'], [5, sahip], [330, tutamac(bul('TABLE', 'BLOCK_RECORD'))], [100, 'AcDbSymbolTableRecord'], [100, 'AcDbBlockTableRecord'], [2, deger(k, 2)]]);
+      hedef.push([...ortak(tur, k, h, sahip), [100, 'AcDbBlockBegin'], ...ozel(k)]);
+    } else if (tur == 'ENDBLK') {
+      hedef.push([...ortak(tur, k, h, sahip), [100, 'AcDbBlockEnd']]);
+    } else if (tur == 'INSERT') {
+      ekleme = { h, katman: deger(k, 8) };
+      hedef.push([...ortak(tur, k, h, sahip), [100, 'AcDbBlockReference'], ...ozel(k)]);
+    } else if (tur == 'ATTRIB' || tur == 'ATTDEF') {
+      const oz = [2, 3, 70];
+      hedef.push([...ortak(tur, k, h, tur == 'ATTRIB' ? ekleme.h : sahip), [100, 'AcDbText'], ...ozel(k).filter((c) => !oz.includes(c[0])),
+        [100, tur == 'ATTRIB' ? 'AcDbAttribute' : 'AcDbAttributeDefinition'], ...ozel(k).filter((c) => oz.includes(c[0]))]);
+    } else if (tur == 'POLYLINE') {
       const ucB = !!(+deger(k, 70) & 8),
         z = deger(k, 30) ?? 0;
       cizgi = { h, ucB, katman: deger(k, 8) };
-      nesne.push([...ortak(tur, k, h, modelUzayi), [100, ucB ? 'AcDb3dPolyline' : 'AcDb2dPolyline'], [66, 1], [10, 0], [20, 0], [30, z], [70, deger(k, 70)], ...ek(k)]);
+      hedef.push([...ortak(tur, k, h, sahip), [100, ucB ? 'AcDb3dPolyline' : 'AcDb2dPolyline'], [66, 1], [10, 0], [20, 0], [30, z], [70, deger(k, 70)], ...ek(k)]);
     } else if (tur == 'VERTEX') {
-      nesne.push([...ortak(tur, k, h, cizgi.h), [100, 'AcDbVertex'], [100, cizgi.ucB ? 'AcDb3dPolylineVertex' : 'AcDb2dVertex'], ...ozel(k).filter((c) => c[0] != 70), [70, cizgi.ucB ? 32 : 0]]);
+      hedef.push([...ortak(tur, k, h, cizgi.h), [100, 'AcDbVertex'], [100, cizgi.ucB ? 'AcDb3dPolylineVertex' : 'AcDb2dVertex'], ...ozel(k).filter((c) => c[0] != 70), [70, cizgi.ucB ? 32 : 0]]);
     } else if (tur == 'SEQEND') {
-      nesne.push([...ortak(tur, k, h, cizgi.h), [8, cizgi.katman]]);
+      const ust = cizgi || ekleme;
+      hedef.push([...ortak(tur, k.some((c) => c[0] == 8) ? k : [...k, [8, ust.katman]], h, ust.h)]);
+      cizgi = ekleme = null;
     } else if (tur == 'ARC') {
       const g = ozel(k);
-      nesne.push([...ortak(tur, k, h, modelUzayi), [100, 'AcDbCircle'], ...g.filter((c) => c[0] != 50 && c[0] != 51), [100, 'AcDbArc'], ...g.filter((c) => c[0] == 50 || c[0] == 51)]);
+      hedef.push([...ortak(tur, k, h, sahip), [100, 'AcDbCircle'], ...g.filter((c) => c[0] != 50 && c[0] != 51), [100, 'AcDbArc'], ...g.filter((c) => c[0] == 50 || c[0] == 51)]);
     } else if (SINIF[tur]) {
-      nesne.push([...ortak(tur, k, h, modelUzayi), [100, SINIF[tur]], ...ozel(k), ...(tur == 'TEXT' ? [[100, 'AcDbText']] : []), ...ek(k)]);
+      hedef.push([...ortak(tur, k, h, sahip), [100, SINIF[tur]], ...ozel(k), ...(tur == 'TEXT' ? [[100, 'AcDbText']] : []), ...ek(k)]);
     } else throw `DXF'e çevrilemeyen nesne: ${tur}`;
   }
   // --- resimler (en alta çizilsin diye nesnelerin başına) ---
@@ -111,7 +142,7 @@ function dxfR2000(r12, resimler, dosyalar) {
       o = [0, 1].map((i) => merkez[i] - (u[i] * t.pw + v[i] * t.ph) / 2);
     t.tepki.push(tepki);
     goruntu.push([
-      ...ortak('IMAGE', [[0, 'IMAGE'], [8, esc(e.layer)], ...(e.renk ? [[62, aci(e.renk)]] : [])], h, modelUzayi),
+      ...ortak('IMAGE', [[0, 'IMAGE'], [8, dxfKatman(e.layer)], ...(e.renk ? [[62, aci(e.renk)]] : [])], h, modelUzayi),
       [100, 'AcDbRasterImage'], [90, 0],
       [10, o[0]], [20, o[1]], [30, merkez[2]],
       [11, u[0]], [21, u[1]], [31, 0],
@@ -143,6 +174,7 @@ function dxfR2000(r12, resimler, dosyalar) {
     if (tur == 'TABLE') tabloAdi = deger(k, 2);
     if (tur == 'ENDTAB') cikti.push(...(tablo[tabloAdi] || []));
     if (tur == 'ENDSEC' && bolum == 'CLASSES') cikti.push(...siniflar);
+    if (tur == 'ENDSEC' && bolum == 'BLOCKS') cikti.push(...blokNesne);
     if (tur == 'ENDSEC' && bolum == 'ENTITIES') cikti.push(...goruntu, ...nesne);
     if (tur == 'ENDSEC' && bolum == 'OBJECTS') cikti.push(...tanimlar, ...tepkiler);
     if (tur == 'LAYER' && katman0 && deger(k, 2) == '0') continue; // projenin kendi 0 tabakası yazılır

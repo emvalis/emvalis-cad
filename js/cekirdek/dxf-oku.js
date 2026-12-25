@@ -1,4 +1,6 @@
 // DXF okuma: blok, MTEXT, tarama sınırı, spline, elips, ölçü
+// son okumada atlanan nesne türleri: { tür: adet }
+let dxfAtlanan = {};
 function readDxf(t) {
   const r = t.split(/\r?\n/),
     ana = [],
@@ -7,6 +9,8 @@ function readDxf(t) {
     hedef = null,
     c = null,
     ust = null;
+  cizgiTipiDxfAl(r);
+  dxfResimTanimAl(r);
   for (let i = 0; i + 1 < r.length; i += 2) {
     const k = +r[i],
       v = r[i + 1].trim();
@@ -55,6 +59,7 @@ function readDxf(t) {
     cikti = [],
     rad = (d) => (d * Math.PI) / 180;
   for (const e of ana) if (e.o[67] != '1') for (const o of dxfObje(e, blok, 0, say)) cikti.push(o);
+  dxfAtlanan = atla;
   const bas = D.e.length,
     renk = renkler(r),
     tipler = cizgiTipleri(r);
@@ -73,6 +78,71 @@ function dxfObje(c, blok, derin, say) {
   if (c.o[60] == '1') return [];
   return DXF_OKU[c.type]?.(c, blok, derin, say) ?? dxfTemel(c, blok, derin, say);
 }
+// AutoCAD özel karakter kodları: %%c Ø, %%d °, %%p ±, %%% %, %%nnn; %%u %%o (alt/üst çizgi) atılır
+const dxfSembol = (s) =>
+  s.replace(/%%(\d{3}|[cdpuok%])/gi, (m, k) =>
+    /^\d/.test(k) ? String.fromCharCode(+k) : ({ c: 'Ø', d: '°', p: '±', '%': '%' })[k.toLowerCase()] || '');
+// blok içindeki öznitelik tanımı {AD} yer tutucusuna dönüşür
+const dxfEtiket = (s) => unesc(s || '').replace(/[{}\n]/g, '').trim();
+
+// HATCH: sınırlar kapalı alan olur, içteki sınırlar delik; dolgu/desen tarama olarak taşınır
+function dxfTaramaAlanlari(c, n) {
+  const g = c.g,
+    z = +c.o[30] || 0,
+    halka = dxfTarama(g)
+      .map((p) => {
+        const q = p
+          .map((v) => [v[0], v[1], z])
+          .filter((v, i, l) => !i || dist(v, l[i - 1]) > 1e-6);
+        if (q.length > 2 && dist(q[0], q.at(-1)) <= 1e-6) q.pop();
+        return q;
+      })
+      .filter((p) => p.length > 2);
+  const bul = (k) => g.filter((x) => x[0] == k).map((x) => +x[1]),
+    aci = bul(53),
+    dx = bul(45),
+    dy = bul(46),
+    ara = Math.hypot(dx[0] || 0, dy[0] || 0),
+    dolu = +c.o[70] == 1,
+    capraz = aci.some((a) => Math.abs((((a - aci[0]) % 180) + 180) % 180 - 90) < 0.5),
+    tarama = dolu
+      ? { desen: 'dolu', ara: 1, aci: 0 }
+      : { desen: capraz ? 'çapraz' : 'çizgi', ara: ara > 1e-6 ? ara : 1, aci: aci[0] ?? (+c.o[52] || 0) };
+  // kaç halkanın içinde: çift sayı dış sınır, tek sayı delik
+  const kapsayan = halka.map((p, i) => halka.map((q, j) => j).filter((j) => j != i && p.every((v, k) => k > 2 || halkaIcinde(v, halka[j]))));
+  return halka.flatMap((p, i) => {
+    if (kapsayan[i].length % 2) return [];
+    const delik = halka.filter((_, j) => kapsayan[j].length == kapsayan[i].length + 1 && kapsayan[j].includes(i));
+    const e = { layer: n + '_TARAMA', t: 'L', p, closed: true, tarama: { ...tarama }, ...(delik.length && { delik }) };
+    if (+c.o[62] > 0 && +c.o[62] < 256) e.renk = ACI[+c.o[62] - 1];
+    return [e];
+  });
+}
+
+// POLYLINE ağı: her yüz için köşe listesi
+function dxfAg(c) {
+  const bay = +c.o[70],
+    nokta = (k) => [+k.o[10] || 0, +k.o[20] || 0, +k.o[30] || 0];
+  let yuzler = [];
+  if (bay & 64) {
+    // çok yüzlü ağ: 192 köşe, 128 yüz kaydı (eksi sıra = görünmez kenar)
+    const kose = c.kids.filter((k) => +k.o[70] & 64).map(nokta);
+    yuzler = c.kids
+      .filter((k) => (+k.o[70] & 192) == 128)
+      .map((k) => [71, 72, 73, 74].map((a) => Math.abs(+k.o[a] || 0)).filter(Boolean).map((i) => kose[i - 1]));
+  } else {
+    // dikdörtgen ağ: M × N köşe; 1 ve 32 bayrakları M ve N yönünde kapalı
+    const m = +c.o[71],
+      n = +c.o[72],
+      kose = c.kids.filter((k) => !(+k.o[70] & 16)).map(nokta),
+      p = (i, j) => kose[(i % m) * n + (j % n)];
+    for (let i = 0; i < (bay & 1 ? m : m - 1); i++)
+      for (let j = 0; j < (bay & 32 ? n : n - 1); j++)
+        yuzler.push([p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1)]);
+  }
+  return yuzler.filter((y) => y.length > 2 && y.every(Boolean)).map((y) => y.map((p) => [...p]));
+}
+
 function dxfTemel(c, blok, derin, say) {
   const o = c.o,
     n = unesc(o[8] || '0'),
@@ -85,6 +155,40 @@ function dxfTemel(c, blok, derin, say) {
     case 'LINE':
       s = cizgi([nk(10), nk(11)]);
       break;
+    case 'XLINE':
+    case 'RAY': {
+      // sonsuz doğru yerine her yöne 1 km yardımcı çizgi, ayrı tabakada
+      const a = nk(10),
+        d = nk(11),
+        u = Math.hypot(...d);
+      if (!u) return [];
+      const git = (m) => a.map((v, i) => v + (d[i] / u) * m);
+      s = cizgi([c.type == 'RAY' ? a : git(-1000), git(1000)]);
+      s.forEach((x) => (x.layer = n + '_YARDIMCI'));
+      break;
+    }
+    case 'MLINE': {
+      // her çizgi = köşe + gönye yönü × o elemanın ilk parametresi
+      const koseler = [];
+      let k = null,
+        el = null;
+      for (const [kod, v] of c.g) {
+        if (kod == 11) koseler.push((k = { p: [+v, 0, 0], m: [0, 0, 0], o: [] }));
+        else if (!k) continue;
+        else if (kod == 21 || kod == 31) k.p[kod == 21 ? 1 : 2] = +v;
+        else if (kod == 13 || kod == 23 || kod == 33) k.m[(kod - 13) / 10] = +v;
+        else if (kod == 74) k.o.push((el = { d: null }));
+        else if (kod == 41 && el) el.d ??= +v;
+      }
+      const kp = !!(num(71) & 2);
+      s = (koseler[0]?.o || []).flatMap((_, j) =>
+        cizgi(
+          koseler.map((q) => q.p.map((v, i) => v + q.m[i] * (q.o[j]?.d || 0))),
+          kp,
+        ),
+      );
+      break;
+    }
     case 'POINT':
       s = [{ layer: n, t: 'P', p: [nk()] }];
       break;
@@ -97,10 +201,19 @@ function dxfTemel(c, blok, derin, say) {
     case 'TEXT':
     case 'ATTRIB':
     case 'ATTDEF':
-      if (c.type == 'ATTDEF' && !(num(70) & 2)) return [];
+      // model alanındaki ve gizli öznitelik tanımları alınmaz
+      if (c.type == 'ATTDEF' && (num(70) & 1 || (!(num(70) & 2) && !derin))) return [];
       if (c.type == 'ATTRIB' && num(70) & 1) return [];
       s = [
-        { layer: n, t: 'T', p: [nk()], text: unesc(o[1] || ''), h: num(40), rot: num(50) / 0.9 },
+        {
+          layer: n,
+          t: 'T',
+          // ortalı ve sağa dayalı yazının yeri ikinci noktadır
+          p: [nk((o[72] == 1 || o[72] == 2) && 11 in o ? 11 : 10)],
+          text: c.type == 'ATTDEF' && !(num(70) & 2) ? `{${dxfEtiket(o[2])}}` : dxfSembol(unesc(o[1] || '')),
+          h: num(40),
+          rot: num(50) / 0.9,
+        },
       ];
       break;
     case 'LWPOLYLINE': {
@@ -116,8 +229,8 @@ function dxfTemel(c, blok, derin, say) {
     }
     case 'POLYLINE': {
       if (num(70) & 80) {
-        say('3B ağ');
-        return [];
+        s = dxfAg(c).flatMap((y) => cizgi(y, true));
+        break;
       }
       const p = c.kids.map((k) =>
           Object.assign([+k.o[10], +k.o[20], +k.o[30] || 0], { b: +k.o[42] || 0 }),
@@ -132,7 +245,7 @@ function dxfTemel(c, blok, derin, say) {
         .sort((a, b) => (a[0] == 1) - (b[0] == 1))
         .map((x) => x[1])
         .join('');
-      const satir = unesc(ham)
+      const satir = dxfSembol(unesc(ham))
         .replace(/\\\\/g, '\x01')
         .replace(/\\P/g, '\n')
         .replace(/\\S([^;]*?)[\^#\/]([^;]*);/g, '$1/$2')
@@ -201,8 +314,105 @@ function dxfTemel(c, blok, derin, say) {
       s = cizgi(p, false);
       break;
     }
+    case '3DFACE': {
+      const p = [10, 11, 12, 13].filter((k) => k in o).map((k) => nk(k)).filter((v, i, l) => !l.slice(0, i).some((w) => w.join() == v.join()));
+      s = cizgi(p, p.length > 2);
+      break;
+    }
+    case 'LEADER': {
+      const p = [];
+      for (const [k, v] of c.g) {
+        if (k == 10) p.push([+v, 0, 0]);
+        else if (p.length && (k == 20 || k == 30)) p.at(-1)[k / 10 - 1] = +v;
+      }
+      s = cizgi(p, false);
+      // ok boyu DXF'te tutulmaz: ilk kenara göre
+      if (s.length && num(71, 1)) s[0].lider = { yazi: '', boy: Math.min(2.5, dist(p[0], p[1]) / 4) || 1 };
+      break;
+    }
+    case 'MULTILEADER': {
+      // bölümler: CONTEXT_DATA{ … LEADER{ … LEADER_LINE{ … } } }
+      const yigin = [],
+        kollar = [],
+        m = {};
+      let kol = null;
+      for (const [k, v] of c.g) {
+        if ((k == 300 || k == 302 || k == 304) && v.endsWith('{')) {
+          yigin.push(k);
+          if (k == 302) kollar.push((kol = { son: [0, 0, 0], yon: [0, 0, 0], boy: 0, cizgi: [] }));
+          if (k == 304) kol?.cizgi.push([]);
+          continue;
+        }
+        if (((k == 301 || k == 303 || k == 305) && v == '}')) {
+          yigin.pop();
+          continue;
+        }
+        const ic = yigin.at(-1);
+        if (ic == 304) {
+          const l = kol.cizgi.at(-1);
+          if (k == 10) l.push([+v, 0, 0]);
+          else if (l.length && (k == 20 || k == 30)) l.at(-1)[k / 10 - 1] = +v;
+        } else if (ic == 302) {
+          if (k == 10 || k == 20 || k == 30) kol.son[k / 10 - 1] = +v;
+          else if (k == 11 || k == 21 || k == 31) kol.yon[(k - 11) / 10] = +v;
+          else if (k == 40) kol.boy = +v;
+        } else if (ic == 300) m[k] ??= v;
+      }
+      const h = +m[41] || 1,
+        ok = +m[140] || h;
+      for (const q of kollar)
+        for (const l of q.cizgi) {
+          const p = [...l, q.son];
+          if (q.boy > 0) p.push(q.son.map((v, i) => v + q.yon[i] * q.boy));
+          const [x] = cizgi(p.filter((v, i) => !i || dist(v, p[i - 1]) > 1e-6));
+          if (x) s.push({ ...x, lider: { yazi: '', boy: ok } });
+        }
+      if (m[304])
+        s.push(
+          ...dxfTemel(
+            {
+              type: 'MTEXT',
+              g: [[1, m[304]]],
+              o: {
+                8: o[8] || '0',
+                10: m[12],
+                20: m[22],
+                30: m[32] || 0,
+                40: h,
+                71: m[171] || 1,
+                11: m[13] ?? 1,
+                21: m[23] ?? 0,
+              },
+            },
+            blok,
+            derin,
+            say,
+          ),
+        );
+      else if (+m[296]) say('MULTILEADER blok içeriği');
+      break;
+    }
+    case 'MESH': {
+      const kose = [],
+        liste = [];
+      let bolge = 0;
+      for (const [k, v] of c.g) {
+        if (k == 92) bolge = 92;
+        else if (k == 93) bolge = 93;
+        else if (k == 94) break;
+        else if (bolge == 92 && k == 10) kose.push([+v, 0, 0]);
+        else if (bolge == 92 && (k == 20 || k == 30)) kose.at(-1)[k / 10 - 1] = +v;
+        else if (bolge == 93 && k == 90) liste.push(+v);
+      }
+      // yüz listesi: köşe sayısı, sonra köşe sıraları
+      for (let i = 0; i < liste.length; i += liste[i] + 1) {
+        const y = liste.slice(i + 1, i + 1 + liste[i]).map((j) => kose[j]);
+        if (y.length > 2 && y.every(Boolean)) s.push(...cizgi(y.map((p) => [...p]), true));
+      }
+      break;
+    }
     case 'HATCH':
-      s = dxfTarama(c.g).map((p) => ({ layer: n + '_TARAMA', t: 'L', p, closed: false }));
+      s = dxfTaramaAlanlari(c, n);
       if (!s.length) say(c.type);
       return s;
     case 'DIMENSION':
@@ -421,3 +631,13 @@ function dxfDonustur(e, f) {
   }
   return n;
 }
+// SOLID: dolu taralı kapalı alan olarak alınır (köşe sırası 1, 2, 4, 3; üçgende son iki köşe aynıdır)
+dxfOkuKaydet('SOLID', (c) => {
+  const num = (k) => +(c.o[k] || 0),
+    p = [0, 1, 3, 2]
+      .map((i) => [num(10 + i), num(20 + i), num(30 + i)])
+      .filter((q, i, l) => q.join() != l[(i + l.length - 1) % l.length].join());
+  if (p.length < 3) return null;
+  return [{ layer: unesc(c.o[8] || '0'), t: 'L', closed: true, p, tarama: { desen: 'dolu', ara: 1, aci: 0 } }];
+});
+dxfOkuKaydet('TRACE', DXF_OKU.SOLID);

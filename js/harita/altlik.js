@@ -60,7 +60,7 @@ function altlikCiz() {
     );
   for (let x = x0; x <= x1; x++)
     for (let y = y0; y <= y1; y++) {
-      const u = KAYNAK[src][0].replace('{z}', z).replace('{x}', x).replace('{y}', y);
+      const u = KAYNAK[src][0].replace('{z}', z).replace('{x}', x).replace('{y}', y).replace('{bbox}', () => wmsKutu(x, y, z));
       let t = tiles[u];
       if (!t) {
         t = tiles[u] = new Image();

@@ -1,9 +1,9 @@
 :root {
-  --bg: #e6ebf2;
-  --pn: #f8fafc;
-  --cz: #d5dde8;
-  --tx: #172033;
-  --vg: #2563eb;
+  --bg: #eceef1;
+  --pn: #f6f6f7;
+  --cz: #d2d5da;
+  --tx: #1f2329;
+  --vg: #15539e;
   --cv: #fff;
   --yz: #fff;
 }
@@ -352,4 +352,30 @@ dialog select {
   aside {
     width: 130px;
   }
+}
+/* GA-01 açık tema (klasik CAD görünümü); koyu mod etkilenmez */
+:root:not([data-tema='koyu']) {
+  color-scheme: light;
+  canvas { background: #fff; }
+  header, #cmd { background: var(--pn); }
+  button { background: #fff; }
+  input, dialog select { background: #fff; color: var(--tx); }
+  header button, #serit button, #cmd button { background: transparent; }
+  #cmd { border-top: 1px solid var(--cz); }
+  #cmd button.on { background: #d6e6f8; border-color: #7aa7da; color: #0d3b73; }
+  #serit { box-shadow: none; }
+  #serit button { border-radius: 3px; }
+  #serit button:hover { background: #dcebfb; border-color: #9cc0e8; transform: none; }
+  #serit button.on { background: #cfe3fa; border-color: #7aa7da; color: #0d3b73; box-shadow: none; }
+  #serit button.on svg { color: #0d3b73; }
+  #sekmeler button { border: 1px solid transparent; border-bottom: 0; border-radius: 3px 3px 0 0; opacity: 1; }
+  #sekmeler button.etkin { background: #fff; border-color: var(--cz); color: var(--vg); }
+  #sekmeler button::after { display: none; }
+  .baslik { color: var(--vg); font-weight: 700; }
+  details > div, #sag, #sonuc, dialog { background: #fff; box-shadow: 0 8px 28px #0003; border-radius: 6px; }
+  details > div button, #sag button { background: none; }
+  details > div button:hover, #sag button:hover, summary:hover, details[open] summary { background: #dcebfb; }
+  #yuzen button { background: #fffe; }
+  #bos h2 { background: none; color: var(--vg); }
+  #beta { background: #fff4cc; border-color: #d9b73c; color: #6b5200; }
 }

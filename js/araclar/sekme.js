@@ -68,6 +68,8 @@ function projeEkle(diger) {
   const duzelt = (e) => (e.t == 'I' ? { ...e, blok: yeniAd[e.blok] || e.blok } : e);
   for (const [ad, b] of Object.entries(k.blok || {})) D.blok[yeniAd[ad]] ||= { ...b, ic: b.ic.map(duzelt) };
   for (const l of k.ly) if (!D.ly.some((x) => x.n == l.n)) D.ly.push(l);
+  if (k.ctip) D.ctip = { ...k.ctip, ...D.ctip };
+  if (k.ystil) D.ystil = { ...k.ystil, ...D.ystil };
   if (k.resim) D.resim = { ...k.resim, ...D.resim };
   const gelen = k.e.map((e) => ({ ...duzelt(e), id: yeniKimlik() }));
   grupYenile(gelen);

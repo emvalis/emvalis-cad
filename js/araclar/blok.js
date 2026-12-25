@@ -37,6 +37,7 @@ function blokObjeleri(e, derin = 0) {
         ...blokObjeleri(
           {
             ...alt,
+            oz: { ...e.oz, ...alt.oz },
             p: [f(alt.p[0])],
             rot: grad(alt.rot),
             sx: (alt.sx ?? 1) * Math.abs(sx),
@@ -48,6 +49,8 @@ function blokObjeleri(e, derin = 0) {
       continue;
     }
     const n = { ...alt, p: alt.p.map(f) };
+    // öznitelikli yazı: {AD} yerine örneğin değeri; değer yoksa yer tutucu görünür
+    if (n.t == 'T') n.text = String(n.text ?? '').replace(ETIKET, (m, k) => e.oz?.[k] ?? m);
     if (n.delik) n.delik = n.delik.map((h) => h.map(f));
     if (n.r) n.r *= olcek;
     if (n.h) n.h *= olcek;
@@ -74,9 +77,20 @@ function blokObjeleri(e, derin = 0) {
   }
   return out;
 }
+const ETIKET = /\{([^{}\n]+)\}/g;
+// bir blokta (iç bloklar ve tablolar dahil) doldurulacak öznitelik adları
+function blokEtiketleri(ad, derin = 0, adlar = new Set()) {
+  if (derin > 6) return [...adlar];
+  for (const o of D.blok?.[ad]?.ic || [])
+    if (o.t == 'I') blokEtiketleri(o.blok, derin + 1, adlar);
+    else
+      for (const y of o.t == 'TB' ? tabloObjeleri(o) : [o])
+        if (y.t == 'T') for (const m of String(y.text ?? '').matchAll(ETIKET)) adlar.add(m[1]);
+  return [...adlar];
+}
 // KML/GeoJSON/SHP için: blok örneklerini gerçek nesnelerine açar, blok adını öznitelik olarak ekler
 function blokDuz(liste) {
-  return liste.flatMap((e) => (e.t == 'I' ? blokObjeleri(e).filter((n) => !n.tablo).map((n) => ({ ...n, oz: { ...n.oz, blok: e.blok } })) : [e]));
+  return liste.flatMap((e) => (e.t == 'I' ? blokObjeleri(e).filter((n) => !n.tablo).map((n) => ({ ...n, oz: { ...n.oz, ...e.oz, blok: e.blok } })) : [e]));
 }
 function blokYaricap(ad) {
   const b = D.blok?.[ad];
@@ -119,6 +133,7 @@ function blokCiz(e) {
     else {
       path(n);
       g.stroke();
+      if (n.tarama) taramaCiz(n);
     }
   }
 }
@@ -142,6 +157,7 @@ olay.dinle('bilgi', () => {
 // --- Özellikler: Tabaka/Blok/Y/X/Z/Ölçek/Açı; diğer tipler için önceki (elips dahil) pencere ---
 turKaydet('I', {
   async ozellikler(e) {
+    const etiketler = blokEtiketleri(e.blok);
     const s = form('Özellikler', [
       { ad: 'Tabaka', deger: e.layer, secenek: D.ly.map((l) => l.n) },
       { ad: 'Blok', deger: e.blok, secenek: Object.keys(D.blok || {}) },
@@ -151,6 +167,7 @@ turKaydet('I', {
       { ad: 'Ölçek X', deger: e.sx ?? 1 },
       { ad: 'Ölçek Y', deger: e.sy ?? 1 },
       { ad: 'Açı (grad, saat yönünün tersine)', deger: e.rot || 0 },
+      ...etiketler.map((k) => ({ ad: k, deger: e.oz?.[k] ?? '', bos: true })),
     ]);
     dlg.querySelector('button[value=ok]').textContent = 'Uygula';
     const v = await s;
@@ -162,6 +179,7 @@ turKaydet('I', {
     o.sx = num_(v[5]);
     o.sy = num_(v[6]);
     o.rot = num_(v[7]);
+    if (etiketler.length) o.oz = { ...o.oz, ...Object.fromEntries(etiketler.map((k, i) => [k, v[8 + i]])) };
     if (!o.sx || !o.sy) throw 'Ölçek sıfır olamaz';
     if (!D.blok?.[o.blok]) throw 'Blok bulunamadı';
     mark();
@@ -200,28 +218,86 @@ let blokEkleParam = null;
 async function blokEkleBaslat() {
   const adlar = Object.keys(D.blok || {});
   if (!adlar.length) throw 'Önce "Blok yap" ile bir blok tanımlayın';
-  const v = await form('Blok ekle', [
+  const s = form('Blok ekle', [
     { ad: 'Blok', secenek: adlar },
     { ad: 'Ölçek X', deger: 1 },
     { ad: 'Ölçek Y', deger: 1 },
     { ad: 'Açı (grad)', deger: 0 },
   ]);
+  blokKucukResim((v) => v);
+  const v = await s;
   if (!v) return;
   const p = { blok: v[0], sx: num_(v[1]), sy: num_(v[2]), rot: num_(v[3]) };
   if (!p.sx || !p.sy) throw 'Ölçek sıfır olamaz';
+  const etiketler = blokEtiketleri(p.blok);
+  if (etiketler.length) {
+    const d = await form('Blok öznitelikleri', etiketler.map((ad) => ({ ad, bos: true })));
+    if (!d) return;
+    p.oz = Object.fromEntries(etiketler.map((k, i) => [k, d[i]]));
+  }
   blokEkleParam = p;
   setTool('BI');
 }
 TOOLS.BI = ['Blok ekle', 'Eklenecek noktayı tıklayın'];
 ARAC.BI = (p) => {
-  if (blokEkleParam) add({ t: 'I', p: [p], ...blokEkleParam });
+  if (blokEkleParam) add({ t: 'I', p: [p], ...structuredClone(blokEkleParam) });
 };
 komutEkle('Objeler', 'Blok ekle', blokEkleBaslat, 'Giriş', 'Çizim');
+// canlı önizleme: blok imlecin ucunda yarı saydam görünür
+olay.dinle('cizildi', () => {
+  if (tool != 'BI' || !mouse || !blokEkleParam || !D.blok?.[blokEkleParam.blok]) return;
+  g.save();
+  g.globalAlpha = 0.5;
+  blokCiz({ t: 'I', layer: cur, p: [mouse], ...blokEkleParam });
+  g.restore();
+});
+
+// --- Pencerede seçili bloğun küçük resmi; adAl seçenek metninden blok adını çıkarır ---
+function blokKucukResim(adAl) {
+  const secim = dlg.querySelector('select');
+  if (!secim) return;
+  const c = Object.assign(document.createElement('canvas'), { width: 220, height: 140, className: 'blok-resim' });
+  c.style.cssText = 'display:block;margin:6px auto;max-width:100%;border:1px solid #8886;color:inherit';
+  secim.parentElement.after(c);
+  const ciz = () => {
+    const k = c.getContext('2d');
+    k.clearRect(0, 0, c.width, c.height);
+    const nesneler = blokObjeleri({ t: 'I', p: [[0, 0, 0]], blok: adAl(secim.value) }),
+      cizgiler = nesneler.map((n) => (n.t == 'T' || n.t == 'P' ? [n.p[0]] : secimCizgileri(n))),
+      duz = nesneler.flatMap((n, i) => (n.t == 'T' || n.t == 'P' ? cizgiler[i] : cizgiler[i].flat()));
+    if (!duz.length) return;
+    let a = Infinity, b = Infinity, x = -Infinity, y = -Infinity;
+    for (const [p, q] of duz) (a = Math.min(a, p)), (b = Math.min(b, q)), (x = Math.max(x, p)), (y = Math.max(y, q));
+    const o = Math.min((c.width - 30) / (x - a || 1), (c.height - 30) / (y - b || 1)),
+      T = (p) => [c.width / 2 + (p[0] - (a + x) / 2) * o, c.height / 2 - (p[1] - (b + y) / 2) * o];
+    k.strokeStyle = k.fillStyle = getComputedStyle(c).color;
+    nesneler.forEach((n, i) => {
+      if (n.t == 'T') {
+        k.font = Math.min(24, Math.max(9, (n.h || 1) * o)) + 'px sans-serif';
+        k.fillText(n.text, ...T(n.p[0]));
+      } else if (n.t == 'P') k.fillRect(...T(n.p[0]).map((v) => v - 2), 4, 4);
+      else
+        for (const l of cizgiler[i]) {
+          k.beginPath();
+          l.forEach((p, j) => k[j ? 'lineTo' : 'moveTo'](...T(p)));
+          k.stroke();
+        }
+    });
+  };
+  secim.addEventListener('change', ciz);
+  ciz();
+}
 
 // --- DXF ver: bloklar gerçek BLOCKS tanımı + INSERT olarak yazılır ---
 // İçinde delikli alan olan blok varsa (XDATA gerektirir) eskisi gibi düzleştirilir.
 // Resimli projede resim-dxf.js blokları zaten düzleştirip verir.
 function blokluDxfMetni(nesneler) {
+  // öznitelikli örnekler değerleri kaybolmasın diye parçalanarak yazılır
+  // Yalnız “{AD}” biçimindeki yazılar ATTDEF / ATTRIB olabilir; karışık yazılı ya da iç içe öznitelikli blok parçalanır
+  const tekEtiket = (o) => o.t == 'T' && /^\{[^{}\s]+\}$/.test(o.text),
+    ozUygun = (ad) => blokEtiketleri(ad).every((k) => D.blok[ad].ic.some((o) => tekEtiket(o) && o.text == `{${k}}`)) &&
+      D.blok[ad].ic.every((o) => tekEtiket(o) || (o.t != 'TB' && o.t != 'I' && !String(o.text ?? '').includes('{')) || (o.t == 'I' && !blokEtiketleri(o.blok).length));
+  nesneler = nesneler.flatMap((e) => (e.t == 'I' && blokEtiketleri(e.blok).length && !ozUygun(e.blok) ? blokObjeleri(e) : [e]));
   if (!nesneler.some((e) => e.t == 'I')) return dxfMetni(nesneler);
   const adlar = new Set();
   const topla = (liste) => {
@@ -235,23 +311,39 @@ function blokluDxfMetni(nesneler) {
   if ([...adlar].some((a) => D.blok[a].ic.some((e) => e.delik?.length)))
     return dxfMetni(nesneler.flatMap((e) => (e.t == 'I' ? blokObjeleri(e) : [e])));
   const insert = (e) =>
-    [0, 'INSERT', 8, esc(e.layer), 2, esc(e.blok), 10, e.p[0][0], 20, e.p[0][1], 30, e.p[0][2] || 0,
-      41, e.sx ?? 1, 42, e.sy ?? 1, 43, 1, 50, (e.rot || 0) * 0.9].join('\r\n');
+    [0, 'INSERT', 8, dxfKatman(e.layer), 2, dxfBlokAdi(e.blok), 10, e.p[0][0], 20, e.p[0][1], 30, e.p[0][2] || 0,
+      41, e.sx ?? 1, 42, e.sy ?? 1, 43, 1, 50, (e.rot || 0) * 0.9, ...oznitelikler(e)].join('\r\n');
+  // INSERT'e bağlı ATTRIB kayıtları: yazının dünya konumu tek elemanlı geçici blokla bulunur
+  const oznitelikler = (e) => {
+    const ekler = (D.blok?.[e.blok]?.ic || []).filter(tekEtiket).flatMap((o) => {
+      const gecici = '\u0001oz';
+      D.blok[gecici] = { taban: D.blok[e.blok].taban, ic: [{ ...o, text: 'x' }] };
+      const [y] = blokObjeleri({ ...e, blok: gecici });
+      delete D.blok[gecici];
+      const ad = o.text.slice(1, -1);
+      return [0, 'ATTRIB', 8, dxfKatman(y.layer), 10, y.p[0][0], 20, y.p[0][1], 30, y.p[0][2] || 0, 40, y.h || 1,
+        1, esc(String(e.oz?.[ad] ?? '')), 2, dxfBlokAdi(ad), 70, 0, 50, (y.rot || 0) * 0.9];
+    });
+    return ekler.length ? [66, 1, ...ekler, 0, 'SEQEND', 8, dxfKatman(e.layer)] : [];
+  };
   // ENTITIES bölümünün içi: iç içe bloklar INSERT, kalanlar mevcut yazıcıdan
-  const govde = (liste) => {
-    const metin = dxfMetni(liste.filter((e) => e.t != 'I')),
+  const govde = (liste, blokta) => {
+    const metin = dxfMetni(liste.filter((e) => e.t != 'I' && !(blokta && tekEtiket(e)))),
       bas = metin.indexOf('\r\nENTITIES') + '\r\nENTITIES'.length,
       son = metin.lastIndexOf('\r\n0\r\nENDSEC');
     const ic = metin.slice(bas, son);
-    return { metin, bas, son, ic: ic + liste.filter((e) => e.t == 'I' && D.blok?.[e.blok]).map((e) => '\r\n' + insert(e)).join('') };
+    const tanimlar = (blokta ? liste.filter(tekEtiket) : []).map((o) =>
+      '\r\n' + [0, 'ATTDEF', 8, dxfKatman(o.layer), 10, o.p[0][0], 20, o.p[0][1], 30, o.p[0][2] || 0, 40, o.h || 1,
+        1, '', 3, esc(o.text.slice(1, -1)), 2, esc(o.text.slice(1, -1)), 70, 0, 50, (o.rot || 0) * 0.9].join('\r\n')).join('');
+    return { metin, bas, son, ic: ic + tanimlar + liste.filter((e) => e.t == 'I' && D.blok?.[e.blok]).map((e) => '\r\n' + insert(e)).join('') };
   };
   const bloklar = [...adlar]
     .map((ad) => {
       const b = D.blok[ad],
         t = b.taban;
       return (
-        [0, 'BLOCK', 8, '0', 2, esc(ad), 70, 0, 10, t[0], 20, t[1], 30, t[2] || 0, 3, esc(ad)].join('\r\n') +
-        govde(b.ic.flatMap((o) => (o.t == 'TB' ? tabloObjeleri(o) : [o]))).ic +
+        [0, 'BLOCK', 8, '0', 2, dxfBlokAdi(ad), 70, 0, 10, t[0], 20, t[1], 30, t[2] || 0, 3, dxfBlokAdi(ad)].join('\r\n') +
+        govde(b.ic.flatMap((o) => (o.t == 'TB' ? tabloObjeleri(o) : [o])), true).ic +
         '\r\n0\r\nENDBLK\r\n8\r\n0'
       );
     })
@@ -279,6 +371,10 @@ dxfOkuKaydet('INSERT', (c, blok, derin, say) => {
     D.blok[ad] = { taban: b.taban, ic: b.ic.flatMap((e) => dxfObje(e, blok, derin + 1, say)) };
     blokDxfOnbellek.set(b, true);
   }
+  // öznitelik değerleri (ATTRIB) örneğe yazılır
+  const oz = Object.fromEntries(
+    c.kids.filter((k) => k.type == 'ATTRIB' && k.o[2]).map((k) => [dxfEtiket(k.o[2]), dxfSembol(unesc(k.o[1] || ''))]),
+  );
   const ins = [num(10), num(20), num(30)],
     sx = num(41, 1),
     sy = num(42, 1),
@@ -302,6 +398,7 @@ dxfOkuKaydet('INSERT', (c, blok, derin, say) => {
         t: 'I',
         p: [[ins[0] + x * ca - y * sa, ins[1] + x * sa + y * ca, ins[2]]],
         blok: ad,
+        ...(Object.keys(oz).length && { oz: { ...oz } }),
         sx,
         sy,
         rot: (((rotDeg * 200) / 180) % 400 + 400) % 400,

@@ -5,7 +5,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(); g=b.new_page(viewport={'width':1366,'height':800}); err=[]
     g.on('pageerror',lambda e:err.append(str(e)))
     g.goto((pathlib.Path(__file__).parent.parent/'index.html').resolve().as_uri()); g.wait_for_timeout(800)
-    r=g.evaluate("""()=>{const rib=new Set();for(const t of document.querySelectorAll('#sekmeler button')){t.click();serit.querySelectorAll('button').forEach(x=>rib.add(x.title.split('  (')[0]))}
+    r=g.evaluate("""()=>{const rib=new Set();for(const t of document.querySelectorAll('#sekmeler button')){t.click();[...serit.querySelectorAll('button'),...[...serit.children].flatMap(g_=>g_.liste||[])].flatMap(x=>[x,...(x.secenekler||[])]).forEach(x=>rib.add(x.title.split('  (')[0]))}
     const eksik=[...cubuk.querySelectorAll('details button')].map(x=>x.textContent).filter(a=>!rib.has(a));
     D={ly:[{n:'0',c:'#bd5e5e',v:true,tip:'kesik'}],e:[{t:'L',layer:'0',p:[[0,0,10],[10,0,20]]}]};refresh();
     const orta=ucOrtaMerkez(D.e).at(-1)[2];

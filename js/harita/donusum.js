@@ -219,18 +219,46 @@ async function kml() {
       '</Document></kml>',
   );
 }
+const BASKI_KAGIT = { A4: [210, 297], A3: [297, 420], A2: [420, 594], A1: [594, 841], A0: [841, 1189] };
+
+// görünür objeleri w × h mm alana sığdıran yuvarlak ölçek ve orta nokta
+function paftaSigdir(w, h) {
+  const min = [Infinity, Infinity],
+    max = [-Infinity, -Infinity],
+    gez = (c) => {
+      if (typeof c[0] != 'number') return c.forEach(gez);
+      for (const i of [0, 1]) {
+        min[i] = Math.min(min[i], c[i]);
+        max[i] = Math.max(max[i], c[i]);
+      }
+    };
+  for (const f of geoNesneleri()) gez(f.geometry.coordinates);
+  if (min[0] > max[0]) throw 'Sığdırılacak obje yok';
+  const gerek = Math.max(((max[0] - min[0]) * 1000) / (w * 0.95), ((max[1] - min[1]) * 1000) / (h * 0.95), 1);
+  let kat = 1;
+  while (kat * 10 < gerek) kat *= 10;
+  const o = [1, 2, 2.5, 5, 10].map((n) => n * kat).find((n) => n >= gerek);
+  return { o, merkez: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2] };
+}
+
 async function pafta() {
-  const v = await form('Pafta (ekranın ortası basılır)', [
-    { ad: 'Ölçek paydası (ör. 1000)', deger: D.ayar?.olcek || 1000 },
-    { ad: 'Kâğıt', secenek: ['A4', 'A3'] },
+  const v = await form('Pafta', [
+    { ad: 'Ölçek paydası (ör. 1000; 0 = tüm çizimi sığdır)', deger: D.ayar?.olcek || 1000 },
+    { ad: 'Kâğıt', secenek: Object.keys(BASKI_KAGIT) },
     'Pafta başlığı',
+    { ad: 'Yön', secenek: ['dikey', 'yatay'] },
   ]);
   if (!v) return;
-  const o = num_(v[0]);
+  const kagit = BASKI_KAGIT[v[1].toUpperCase()] ? v[1].toUpperCase() : 'A4',
+    yatay = v[3] == 'yatay',
+    // kâğıttan 10 mm kenar boşluğu düşülür
+    [W_, H_] = (yatay ? [...BASKI_KAGIT[kagit]].reverse() : BASKI_KAGIT[kagit]).map((n) => n - 20),
+    h = H_ - 20;
+  let o = num_(v[0]),
+    merkez = [view.y, view.x];
+  if (o === 0) ({ o, merkez } = paftaSigdir(W_, h));
   if (!(o > 0)) throw 'Ölçek sıfırdan büyük olmalı';
-  const [W_, H_] = v[1].toUpperCase() == 'A3' ? [277, 400] : [190, 277],
-    h = H_ - 20,
-    mm = (p) => [((p[0] - view.y) * 1000) / o + W_ / 2, h / 2 - ((p[1] - view.x) * 1000) / o];
+  const mm = (p) => [((p[0] - merkez[0]) * 1000) / o + W_ / 2, h / 2 - ((p[1] - merkez[1]) * 1000) / o];
   let s = '';
   for (const e of D.e.flatMap((o) => (o.t == 'I' ? blokObjeleri(o) : o.t == 'TB' ? tabloObjeleri(o) : o.olcu ? olcuObjeleri(o) : [o])).sort((a, b) => (b.t == 'R') - (a.t == 'R'))) {
     if (!layer(e.layer).v) continue;
@@ -267,6 +295,10 @@ async function pafta() {
       )
         .map((p) => mm(p).join(','))
         .join(' ')}"/>`;
+      if (taramaDortgenleri(e).length)
+        s += `<path style="fill:#999;fill-opacity:.5;stroke:none" fill-rule="evenodd" d="${halkalar(taramaSiniri(e))
+          .map((h) => 'M' + h.map((p) => mm(p).join(' ')).join('L') + 'Z')
+          .join('')}"/>`;
       for (const [a, b] of taramaCizgileri(e))
         s += `<polyline style="stroke-width:0.1" points="${mm(a).join(',')} ${mm(b).join(',')}"/>`;
       for (const o of liderObjeleri(e)) {
@@ -274,7 +306,7 @@ async function pafta() {
         else {
           const [a, b] = mm(o.p[0]),
             h = Math.abs(mm([o.p[0][0], o.p[0][1] + o.h])[1] - b);
-          s += `<text x="${a}" y="${b}" font-size="${h}" text-anchor="${o.hiza ? 'end' : 'start'}">${xml(o.text)}</text>`;
+          s += `<text x="${a}" y="${b}" font-size="${h}" text-anchor="${o.hiza ? 'end' : 'start'}">${o.text.split('\n').map((t, i) => `<tspan x="${a}" dy="${i ? h * 1.4 : 0}">${xml(t)}</tspan>`).join('')}</text>`;
         }
       }
       for (const h of e.delik || [])
@@ -286,7 +318,7 @@ async function pafta() {
   const d = document.createElement('div');
   d.id = 'pafta';
   d.innerHTML =
-    `<style>@page{size:${v[1].toUpperCase() == 'A3' ? 'A3' : 'A4'} portrait;margin:10mm}</style><svg width="${W_}mm" height="${h}mm" viewBox="0 0 ${W_} ${h}">${s}${paftaEk(W_, h, o)}<rect width="${W_}" height="${h}"/></svg><p><b>${xml(v[2])}</b> | Ölçek 1/${o} | Kuzey yukarıda | ${new Date().toLocaleDateString('tr')} | Emvalis CAD (beta)</p>` +
+    `<style>@page{size:${kagit} ${yatay ? 'landscape' : 'portrait'};margin:10mm}</style><svg width="${W_}mm" height="${h}mm" viewBox="0 0 ${W_} ${h}">${s}${paftaEk(W_, h, o)}<rect width="${W_}" height="${h}"/></svg><p><b>${xml(v[2])}</b> | Ölçek 1/${o} | Kuzey yukarıda | ${new Date().toLocaleDateString('tr')} | Emvalis CAD (beta)</p>` +
     lejant() +
     (pts_.length
       ? '<table><tr><th>Nokta<th>Y<th>X<th>Z</tr>' +

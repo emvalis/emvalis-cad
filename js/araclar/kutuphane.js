@@ -5,11 +5,13 @@ const blokOrnekleri = (ad) => [...D.e, ...Object.values(D.blok || {}).flatMap((b
 async function blokKutuphane() {
   const adlar = Object.keys(D.blok || {});
   if (!adlar.length) throw 'Çizimde blok yok';
-  const v = await form('Blok kütüphanesi', [
+  const s = form('Blok kütüphanesi', [
     { ad: 'Blok', secenek: adlar.map((a) => `${a} (${blokOrnekleri(a).length} adet)`) },
     { ad: 'İşlem', secenek: ['Yeniden adlandır', 'Sil', 'Kullanılmayanları temizle'] },
-    { ad: 'Yeni ad (yalnız adlandırmada)', deger: '' },
+    { ad: 'Yeni ad (yalnız adlandırmada)', deger: '', bos: true },
   ]);
+  blokKucukResim((v) => v.replace(/ \(\d+ adet\)$/, ''));
+  const v = await s;
   if (!v) return;
   const ad = v[0].replace(/ \(\d+ adet\)$/, '');
   if (v[1] == 'Yeniden adlandır') {
@@ -53,20 +55,53 @@ function istatistik() {
 komutEkle('Objeler', 'Çizim istatistiği', istatistik, 'Araçlar', 'Bakım');
 
 // Temizlik: birebir aynı (üst üste) nesneleri ve boş tabakaları siler
-async function temizle() {
+// Silinecek/düzeltilecek olanları çizime dokunmadan hesaplar. Kilitli tabaka olduğu gibi kalır.
+function temizlikPlani() {
   const imza = (e) => JSON.stringify(e, (k, v) => (k == 'id' || k == 'kimlik' || k == 'kid' ? undefined : v));
+  // aynı nokta: yatayda ve kotta 1 mm içinde
+  const ayni = (a, b) => dist(a, b) < 0.001 && Math.abs((a[2] || 0) - (b[2] || 0)) < 0.001;
   const gorulen = new Set(),
-    kalan = D.e.filter((e) => {
-      if (layer(e.layer).kilit) return true;
+    kalan = [];
+  let cift = 0,
+    bozuk = 0,
+    kose = 0;
+  for (let e of D.e) {
+    if (!layer(e.layer).kilit) {
+      if (
+        (e.t == 'L' && e.p.every((q) => ayni(q, e.p[0]))) ||
+        ((e.t == 'C' || e.t == 'A') && !(e.r >= 0.001)) ||
+        (e.t == 'T' && !String(e.text ?? '').trim())
+      ) {
+        bozuk++;
+        continue;
+      }
+      if (e.t == 'L' && !e.olcu) {
+        const p = e.p.filter((q, i) => !i || !ayni(q, e.p[i - 1]));
+        if (e.closed && p.length > 3 && ayni(p[0], p.at(-1))) p.pop();
+        if (p.length < e.p.length) {
+          kose += e.p.length - p.length;
+          e = { ...e, p };
+        }
+      }
       const k = imza(e);
-      return !gorulen.has(k) && gorulen.add(k);
-    });
+      if (gorulen.has(k)) {
+        cift++;
+        continue;
+      }
+      gorulen.add(k);
+    }
+    kalan.push(e);
+  }
   const hepsi = [...kalan, ...Object.values(D.blok || {}).flatMap((b) => b.ic)],
     dolu = new Set([cur, '0', ...hepsi.map((e) => e.layer)]),
-    bos = D.ly.filter((l) => !dolu.has(l.n) && !l.kilit),
-    cift = D.e.length - kalan.length;
-  if (!cift && !bos.length) return bildir('Temizlenecek bir şey yok.');
-  if (!(await onay(`${cift} çift nesne ve ${bos.length} boş tabaka silinsin mi?`))) return;
+    bos = D.ly.filter((l) => !dolu.has(l.n) && !l.kilit);
+  return { kalan, cift, bozuk, kose, bos };
+}
+async function temizle() {
+  const { kalan, cift, bozuk, kose, bos } = temizlikPlani();
+  if (!cift && !bozuk && !kose && !bos.length) return bildir('Temizlenecek bir şey yok.');
+  const soru = `Silinecek: ${cift} çift nesne, ${bozuk} boş/sıfır boylu nesne, ${kose} yinelenen köşe, ${bos.length} boş tabaka. Devam edilsin mi?`;
+  if (!(await onay(soru))) return;
   mark();
   D.e = kalan;
   D.ly = D.ly.filter((l) => !bos.includes(l));

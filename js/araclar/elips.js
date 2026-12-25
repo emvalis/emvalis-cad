@@ -74,7 +74,7 @@ olay.dinle('bilgi', () => {
 
 // --- DXF ver: gerçek ELLIPSE varlığı ekler ---
 function elipsDxfMetni(e) {
-  const l = esc(e.layer),
+  const l = dxfKatman(e.layer),
     m = e.p[0],
     rot = ((e.rot || 0) * Math.PI) / 200,
     buyuk = e.rx >= e.ry,

@@ -57,7 +57,7 @@ function nurbsDxfMetni(e) {
   const { d, k, w } = e.nurbs,
     orantili = w.length == e.p.length;
   return [
-    0, 'SPLINE', 8, esc(e.layer), 70, 8 + (e.closed ? 1 : 0) + (orantili ? 4 : 0), 71, d, 72, k.length, 73, e.p.length, 74, 0,
+    0, 'SPLINE', 8, dxfKatman(e.layer), 70, 8 + (e.closed ? 1 : 0) + (orantili ? 4 : 0), 71, d, 72, k.length, 73, e.p.length, 74, 0,
     ...k.flatMap((v) => [40, v]),
     ...(orantili ? w.flatMap((v) => [41, v]) : []),
     ...e.p.flatMap((p) => [10, p[0], 20, p[1], 30, p[2] || 0]),
@@ -65,7 +65,7 @@ function nurbsDxfMetni(e) {
 }
 function splineDxfMetni(e) {
   if (e.nurbs) return nurbsDxfMetni(e);
-  const l = esc(e.layer),
+  const l = dxfKatman(e.layer),
     // kapalı eğride ilk uyum noktası sona yinelenir, 70 bayrağına "kapalı" (1) eklenir
     q = e.closed ? [...e.p, e.p[0]] : e.p,
     baslik = [0, 'SPLINE', 8, l, 70, e.closed ? 9 : 8, 71, 3, 72, 0, 73, 0, 74, q.length],

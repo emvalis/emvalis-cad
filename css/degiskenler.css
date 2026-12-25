@@ -1,0 +1,31 @@
+/* Renkler ve yazı yalnız burada tanımlanır */
+:root {
+  --serit-bosluk: 6px;
+  --grup-bosluk: 10px;
+  --dugme-bosluk: 3px;
+  color-scheme: light;
+  --bg: #eceef1;
+  --pn: #f6f6f7;
+  --cz: #d2d5da;
+  --tx: #1f2329;
+  --vg: #15539e;
+  --cv: #fff;
+  --yz: #fff;
+  --ustunde: #dcebfb;
+  --ustunde-cz: #9cc0e8;
+  --secili: #cfe3fa;
+  --secili-cz: #7aa7da;
+  --secili-tx: #0d3b73;
+  --yazi-boyu: 12.5px;
+  --yazi-tipi: Inter, "Segoe UI", system-ui, sans-serif;
+}
+:root[data-tema="koyu"] {
+  color-scheme: dark;
+  --bg: #0b1019;
+  --pn: #121a27;
+  --cz: #233044;
+  --tx: #e5edf8;
+  --vg: #38bdf8;
+  --cv: #05080d;
+  --yz: #1a2536;
+}

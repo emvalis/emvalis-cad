@@ -110,6 +110,7 @@ const kaynak = (ad) =>
   [...cubuk.querySelectorAll('details button')].find((b) => b.textContent == ad) ||
   [...rail_.children].find((b) => b.title == ad);
 const yolu = (ad) =>
+  IKON2[ad] ||
   YOL[ad] ||
   IK2[ad] ||
   G_[ad]?.[0] ||
@@ -123,19 +124,49 @@ const yolu = (ad) =>
 const serit = el('div', { id: 'serit' }),
   sekmeler = el('div', { id: 'sekmeler' }),
   hizliBar = el('div', { id: 'hizli' });
+// şeritte görünen ad (komutun kendi adı değişmez)
+const SERIT_ETIKET = {
+  'Çoklu çizgi': 'Çoklu doğru',
+  'Nokta sembolü': 'Sembol',
+  'Blok ekle': 'Blok',
+  'Excel / CSV nokta al': 'Excel',
+  'Seçileni aktif tabakaya al': 'Tabaka değiştir',
+  'Yazı bul/değiştir': 'Bul-değiştir',
+  Patlat: 'Ayrıştır',
+  Buda: 'Kes (buda)',
+  'Kesişimlerden böl': 'Böl',
+};
+// yer daralınca bu gruplardaki komutlar en son ▾ menüsüne taşınır
+const SERIT_ONCELIKLI = ['Düzenleme Araçları', 'Dönüşüm Araçları'];
+const oncelik = (g_) => +SERIT_ONCELIKLI.includes(g_.querySelector('small').textContent);
 const komutBtn = (ham, kucukYazi) => {
-  const ad = ham.replace('*', ''),
+  const [ilk, ...secenekler] = ham.split('>'),
+    ad = ilk.replace('*', ''),
     h = kaynak(ad);
   if (!h) return;
   const b = el('button', { title: ad + (h.dataset.k ? `  (${h.dataset.k})` : '') });
   b.innerHTML =
-    ik(yolu(ad)) + (kucukYazi ? '' : `<span>${ad.replace(' (açı dengeli)', '')}</span>`);
+    ik(yolu(ad)) + (kucukYazi ? '' : `<span>${SERIT_ETIKET[ad] || ad.replace(' (açı dengeli)', '')}</span>`);
   const t = Object.keys(TOOLS).find((k) => TOOLS[k][0] == ad);
   if (t && !kucukYazi) {
     b.dataset.t = t;
     if (tool == t) b.className = 'on';
   }
   b.onclick = () => h.click();
+  if (secenekler.length && !kucukYazi) {
+    b.secenekler = secenekler.map((n) => komutBtn(n)).filter(Boolean);
+    if (b.secenekler.some((x) => x.dataset.t == tool)) b.className = 'on';
+    const ok = el('i', { className: 'alt-ok', textContent: '▾', title: ad + ': seçenekler', tabIndex: 0 });
+    ok.setAttribute('role', 'button');
+    const ac = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      tasmaAc(ok, b.secenekler);
+    };
+    ok.onclick = ac;
+    ok.onkeydown = (e) => (e.key == 'Enter' || e.key == ' ') && ac(e);
+    b.append(ok);
+  }
   return b;
 };
 function sekme(ad) {
@@ -150,7 +181,7 @@ function sekme(ad) {
       const b = komutBtn(n);
       if (!b) continue;
       b.style.setProperty('--i', i++);
-      if (n.endsWith('*')) {
+      if (n.split('>')[0].endsWith('*')) {
         b.setAttribute('data-buyuk', '');
         ic.append(b);
       } else kucukler.append(b);
@@ -159,6 +190,56 @@ function sekme(ad) {
     g_.append(ic, el('small', { textContent: baslik }));
     serit.append(g_);
   }
+  seritSigdir();
+}
+// GA-05: sığmayan komutlar grubun ▾ menüsüne taşınır
+const tasmaMenu = el('div', { id: 'tasma', hidden: true });
+function seritSigdir() {
+  tasmaMenu.hidden = true;
+  if (serit.hidden) return;
+  let guvenlik = 500;
+  while (serit.scrollWidth > serit.clientWidth && guvenlik--) {
+    // önce küçük düğmeler, o bitince büyükler; her seferinde en geniş gruptan
+    const aday = (secici) =>
+      [...serit.children]
+        .filter((g_) => g_.querySelectorAll(secici).length > (secici[1] == 'k' ? 0 : 1))
+        .sort((a, b) => oncelik(a) - oncelik(b) || b.offsetWidth - a.offsetWidth)[0];
+    let secici = '.kucukler > button',
+      g_ = aday(secici);
+    if (!g_) g_ = aday((secici = ':scope > div > button[data-buyuk]'));
+    if (!g_) break;
+    if (!g_.ac) {
+      const liste = [];
+      g_.liste = liste;
+      g_.ac = el('button', { className: 'ac', textContent: '▾' });
+      g_.ac.title = g_.querySelector('small').textContent + ': diğer komutlar';
+      g_.ac.onclick = () => tasmaAc(g_.ac, liste);
+      g_.firstChild.append(g_.ac);
+    }
+    const b = [...g_.querySelectorAll(secici)].at(-1);
+    g_.liste.unshift(b);
+    b.remove();
+    g_.ac.classList.toggle('on', g_.liste.some((x) => x.dataset.t == tool));
+  }
+}
+function tasmaAc(dugme, liste) {
+  if (!tasmaMenu.hidden && tasmaMenu.sahip == dugme) return (tasmaMenu.hidden = true);
+  tasmaMenu.sahip = dugme;
+  tasmaMenu.replaceChildren(
+    ...liste.flatMap((b) => [b, ...(b.secenekler || [])]).map((b) => {
+      const s = el('button', { title: b.title, className: b.dataset.t == tool ? 'on' : '' });
+      s.innerHTML = ik(yolu(b.title.split('  (')[0])) + `<span>${b.title}</span>`;
+      s.onclick = () => {
+        tasmaMenu.hidden = true;
+        b.onclick();
+      };
+      return s;
+    }),
+  );
+  tasmaMenu.hidden = false;
+  const r = dugme.getBoundingClientRect();
+  tasmaMenu.style.top = r.bottom + 2 + 'px';
+  tasmaMenu.style.left = Math.max(4, Math.min(r.left, innerWidth - tasmaMenu.offsetWidth - 4)) + 'px';
 }
 for (const ad of Object.keys(SERIT))
   sekmeler.append(el('button', { textContent: ad, onclick: () => sekme(ad) }));
@@ -177,6 +258,34 @@ tb.style.margin = '';
 $('header b').after(hizliBar, sekmeler);
 $('header').append(sag_);
 $('header').after(serit);
+document.body.append(tasmaMenu);
+$('#tools').style.display = $('#araclar').style.display = 'none';
+addEventListener('pointerdown', (e) => {
+  if (!tasmaMenu.contains(e.target) && !e.target.closest?.('.ac, .alt-ok')) tasmaMenu.hidden = true;
+});
+addEventListener('keydown', (e) => e.key == 'Escape' && (tasmaMenu.hidden = true), true);
+const seritDugme = el('button', { id: 'serit-gizle' });
+function seritGoster(acik) {
+  serit.hidden = !acik;
+  seritDugme.textContent = acik ? '▴' : '▾';
+  seritDugme.title = (acik ? 'Şeridi gizle' : 'Şeridi göster') + ' (Ctrl+F1)';
+  yaz('serit-gizli', acik ? '' : '1');
+  seritSigdir();
+  dispatchEvent(new Event('resize'));
+}
+seritDugme.onclick = () => seritGoster(serit.hidden);
+addEventListener('keydown', (e) => {
+  if (e.ctrlKey && e.key == 'F1') {
+    e.preventDefault();
+    seritGoster(serit.hidden);
+  }
+});
+let seritGen = innerWidth;
+addEventListener('resize', () => {
+  if (innerWidth == seritGen) return;
+  seritGen = innerWidth;
+  sekme(sekmeler.querySelector('.etkin')?.textContent || 'Giriş');
+});
 $('#beta').textContent = 'Beta: resmî işte kullanmayın';
 $('#beta').style.margin = '';
 $('#cmd').append($('#beta'));
@@ -188,10 +297,10 @@ olay.dinle('tabakalar', () => {
     if (b) b.innerHTML = ik(D.ly[i].kilit ? YOL.Kilit : YOL.Acik);
   });
 });
-// Yeni görünüm ilk açılışta koyu (Netcad alışkanlığı); sonradan değiştirilebilir
-if (!oku('serit')) {
-  yaz('serit', '1');
-  tema('koyu');
+// GA-01: varsayılan açık tema; eski kurulumlar da bir kez açık temaya alınır
+if (!oku('tema-acik')) {
+  yaz('tema-acik', '1');
+  tema('acik');
 }
 // Tek komut kaydı: menü (Ctrl+K araması) ve şerit birlikte güncellenir
 function komutEkle(menu, ad, is, sekmeAdi, grup) {
@@ -205,7 +314,9 @@ function komutEkle(menu, ad, is, sekmeAdi, grup) {
   [...cubuk.querySelectorAll('details')]
     .find((d) => d.firstChild.textContent == menu)
     .lastChild.append(b);
-  (SERIT[sekmeAdi][grup] ||= []).push(ad);
+  // eski sekme adıyla eklenen (ör. sonradan kurulan eklenti) komutlar yeni düzene yönlenir
+  const hedef = SERIT[sekmeAdi] || SERIT[{ Proje: 'Araçlar', Rapor: 'Parsel', Eğri: 'Giriş' }[sekmeAdi]] || SERIT.Araçlar || (SERIT[sekmeAdi] = {});
+  (hedef[grup] ||= []).push(ad);
   sekme(sekmeler.querySelector('.etkin')?.textContent || 'Giriş');
 }
 sekme('Giriş');

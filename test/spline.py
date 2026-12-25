@@ -15,7 +15,7 @@ with sync_playwright() as p:
     transform(q=>[q[0]+5,q[1]+2,q[2]],1,x=>x,false,false);
     s.tasi=e.p[0][0]==5&&e.p[0][1]==2;
     let m;window.down=(n,t)=>m=t;$('#dxf').click();
-    s.dxf=m.includes('\\nSPLINE\\r\\n')&&(m.match(/\\n11\\r\\n/g)||[]).length==4;
+    s.dxf=m.includes('\\nSPLINE\\r\\n')&&(m.slice(m.indexOf('\\nSPLINE\\r\\n')).split('\\nENDSEC')[0].match(/\\n11\\r\\n/g)||[]).length==4;
     D.e=[];readDxf(m);
     const e2=D.e.find(x=>x.t=='SP');
     s.dxfAl=!!e2&&e2.p.length==4&&Math.abs(e2.p[0][0]-5)<1e-6&&Math.abs(e2.p[1][1]-10)<1e-6;

@@ -96,7 +96,8 @@ function daireKesim(e, digerleri) {
   const o = e.p[0],
     C = { t: 'C', p: e.p, r: e.r },
     out = [];
-  for (const k of digerleri) {
+  for (let k of digerleri) {
+    k = TUR[k.t]?.sinir?.(k) || k;
     if (k.t == 'L') {
       for (const q of [verts(k), ...(k.delik || []).map((h) => [...h, h[0]])])
         for (let i = 1; i < q.length; i++)
@@ -234,7 +235,7 @@ function citUygula(a, b, islem) {
   const sinir = gorunen(),
     yeni = new Map();
   for (const e of sinir) {
-    if (layer(e.layer).kilit || !(e.t == 'L' || e.t == 'SP' || e.r)) continue;
+    if (layer(e.layer).kilit || !(e.t == 'L' || e.t == 'SP' || e.t == 'E' || e.r)) continue;
     const t = cross(a, b, e).find((t) => t >= 0 && t <= 1);
     if (t === undefined) continue;
     const s = islem(

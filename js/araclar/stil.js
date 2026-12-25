@@ -42,15 +42,24 @@ async function yaziStili() {
   if (!v) return;
   const o = yaziOku(v);
   mark();
-  for (const e of s) Object.assign(e, o);
+  // elle verilen biçim, yazıyı adlı stilden ayırır
+  for (const e of s) {
+    Object.assign(e, o);
+    delete e.stil;
+  }
   refresh();
 }
 ARAC.T = async (p) => {
-  const v = await form('Yazı', [{ ad: 'Metin (Enter: yeni satır)', cok: true }, ...yaziAlanlari(YAZI)]);
+  const ad = D.ystil?.[D.ystilEtkin] ? D.ystilEtkin : null,
+    stil = ad && D.ystil[ad];
+  const v = await form(ad ? `Yazı (stil: ${ad})` : 'Yazı', [{ ad: 'Metin (Enter: yeni satır)', cok: true }, ...yaziAlanlari(stil || YAZI)]);
   if (!v || !v[0]) return;
   try {
-    Object.assign(YAZI, yaziOku(v.slice(1)));
-    add({ t: 'T', p: [p], text: v[0], ...YAZI });
+    const o = yaziOku(v.slice(1));
+    // stil biçimi değiştirilmeden kullanıldıysa yazı stile bağlı kalır
+    const bagli = stil && Object.keys(o).every((k) => o[k] == stil[k]);
+    if (!stil) Object.assign(YAZI, o);
+    add({ t: 'T', p: [p], text: v[0], ...o, ...(bagli && { stil: ad }) });
   } catch (e) {
     bildir(e);
   }
@@ -88,3 +97,66 @@ async function noktaGorunumu() {
 komutEkle('Düzenle', 'Obje stili', objeStili, 'Düzenle', 'Stil');
 komutEkle('Objeler', 'Yazı stili', yaziStili, 'Düzenle', 'Stil');
 komutEkle('Görünüm', 'Nokta görünümü', noktaGorunumu, 'Görünüm', 'Ekran');
+
+// ST-01 adlı yazı stilleri: D.ystil = { ad: {h, font, hiza, gen} }, D.ystilEtkin = yeni yazıların stili
+// Biçim yazının kendisinde de durur (çizim ve çıktılar değişmez); e.stil yalnız bağlantıdır.
+KARE_EK.push({
+  al: (k) => (k.ys = JSON.stringify([D.ystil || {}, D.ystilEtkin || ''])),
+  kur: (k) => ([D.ystil, D.ystilEtkin] = JSON.parse(k.ys)),
+});
+// çizimdeki ve blok tanımlarındaki yazılar
+const stilYazilari = (ad) =>
+  [D.e, ...Object.values(D.blok || {}).map((b) => b.ic)].flat().filter((e) => e.t == 'T' && e.stil == ad);
+
+async function yaziStiliDuzenle(ad) {
+  const s = ad ? D.ystil[ad] : YAZI;
+  const v = await form(ad ? `Yazı stili: ${ad}` : 'Yeni yazı stili', [{ ad: 'Stil adı', deger: ad || '' }, ...yaziAlanlari(s)]);
+  if (!v) return;
+  const yeniAd = v[0],
+    o = yaziOku(v.slice(1));
+  if (!yeniAd || yeniAd == '__proto__') throw 'Geçerli bir stil adı yazın';
+  if (yeniAd != ad && Object.hasOwn(D.ystil || {}, yeniAd)) throw 'Bu adda bir stil var: ' + yeniAd;
+  const yazilar = ad ? stilYazilari(ad) : [];
+  mark();
+  (D.ystil ||= {})[yeniAd] = o;
+  if (ad && yeniAd != ad) delete D.ystil[ad];
+  // kilitli tabakadaki yazının biçimi değişmez, stil bağlantısı kopar
+  for (const e of yazilar) {
+    if (layer(e.layer).kilit) delete e.stil;
+    else Object.assign(e, o, { stil: yeniAd });
+  }
+  if (!ad || D.ystilEtkin == ad) D.ystilEtkin = yeniAd;
+  refresh();
+}
+
+async function yaziStilleri() {
+  const adlar = Object.keys(D.ystil || {});
+  if (!adlar.length) return yaziStiliDuzenle(null);
+  const secili = [...sel].filter((e) => e.t == 'T' && !layer(e.layer).kilit),
+    uygula = secili.length ? `${secili.length} seçili yazıya uygula ve etkin yap` : 'etkin yap',
+    islemler = [uygula, 'düzenle', 'yeni stil', 'sil', 'stilsiz yaz'];
+  const v = await form(`Yazı stilleri (etkin: ${D.ystilEtkin || 'yok'})`, [
+    { ad: 'Stil', secenek: adlar, deger: adlar.includes(D.ystilEtkin) ? D.ystilEtkin : adlar[0] },
+    { ad: 'İşlem', secenek: islemler },
+  ]);
+  if (!v) return;
+  const [ad, islem] = v;
+  if (islem == 'düzenle') return yaziStiliDuzenle(ad);
+  if (islem == 'yeni stil') return yaziStiliDuzenle(null);
+  if (islem == 'sil') {
+    if (!(await onay(`“${ad}” silinsin mi? Yazıların görünümü değişmez.`))) return;
+    mark();
+    for (const e of stilYazilari(ad)) delete e.stil;
+    delete D.ystil[ad];
+    if (D.ystilEtkin == ad) D.ystilEtkin = '';
+  } else if (islem == 'stilsiz yaz') {
+    mark();
+    D.ystilEtkin = '';
+  } else {
+    mark();
+    D.ystilEtkin = ad;
+    for (const e of secili) Object.assign(e, D.ystil[ad], { stil: ad });
+  }
+  refresh();
+}
+komutEkle('Objeler', 'Yazı stilleri', yaziStilleri, 'Düzenle', 'Stil');

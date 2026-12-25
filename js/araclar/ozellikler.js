@@ -88,7 +88,7 @@ cv.onpointerdown = (v) => {
       return Math.hypot(a - v.offsetX, b - v.offsetY) < 7;
     });
     if (i >= 0) {
-      surukle = { e, i, once: false };
+      surukle = { e, i, once: false, bas: [v.offsetX, v.offsetY] };
       cv.setPointerCapture(v.pointerId);
       return;
     }
@@ -97,6 +97,7 @@ cv.onpointerdown = (v) => {
 };
 cv.onpointermove = (v) => {
   if (!surukle) return m0(v);
+  if (!surukle.once && Math.hypot(v.offsetX - surukle.bas[0], v.offsetY - surukle.bas[1]) < 4) return;
   const { e, i } = surukle,
     q = snapped(v.offsetX, v.offsetY);
   if (q.s && dist(q, e.p[i]) == 0) return;
@@ -117,6 +118,8 @@ cv.onpointerup = (v) => {
 };
 cv.ondblclick = (v) => {
   if (tool != 'sec') return;
+  // yazı, lider ve tablo hücresi olduğu yerde düzenlenir
+  if (yerindeDuzenle(v.offsetX, v.offsetY)) return;
   const e = hit(v.offsetX, v.offsetY);
   if (!e) return;
   sel = new Set([e]);

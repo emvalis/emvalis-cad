@@ -108,3 +108,124 @@ dialog::backdrop {
   animation: none !important;
   transition: none !important;
 }
+/* filtre penceresi: alanlar iki sütun, dar ekranda tek */
+dialog#filtre[open] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  column-gap: 10px;
+  align-content: start;
+  width: min(580px, 92vw);
+  max-width: 92vw;
+  max-height: 92vh;
+  overflow: auto;
+}
+dialog#filtre h3,
+dialog#filtre p {
+  grid-column: 1 / -1;
+}
+dialog#filtre label {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+/* kenara sabitlenen özellik paneli */
+#ozpanel {
+  position: sticky;
+  bottom: 0;
+  margin-top: 10px;
+  max-height: 65%;
+  display: flex;
+  flex-direction: column;
+  background: var(--pn);
+  border: 1px solid var(--cz);
+  border-radius: 8px;
+}
+#ozbaslik {
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-align: left;
+  padding: 7px 10px;
+}
+#ozgovde {
+  overflow: auto;
+  min-height: 0;
+  padding: 0 8px 8px;
+}
+#ozgovde[hidden] {
+  display: none;
+}
+#ozgovde label {
+  display: block;
+  margin: 6px 0;
+  font-size: 12px;
+}
+#ozgovde input,
+#ozgovde select,
+#ozgovde textarea {
+  display: block;
+  width: 100%;
+  font: inherit;
+  padding: 4px 6px;
+  color: var(--tx);
+  background: var(--yz);
+  border: 1px solid var(--cz);
+  border-radius: 6px;
+}
+#ozgovde button {
+  margin: 4px 4px 0 0;
+}
+#ozgovde form button {
+  position: sticky;
+  bottom: 0;
+  background: var(--pn);
+  color: var(--tx);
+}
+/* tabaka yöneticisi */
+#tyon {
+  width: min(760px, 94vw);
+  max-width: 94vw;
+}
+#tyon input[type='search'] {
+  width: 100%;
+  margin: 8px 0;
+}
+#tyon .liste {
+  overflow-x: auto;
+}
+#tyon td input[type='color'],
+#tyon td select {
+  display: inline-block;
+  width: auto;
+}
+#tyon td input[type='color'] {
+  width: 36px;
+  height: 22px;
+}
+#tyon .tdurum {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+#tyon .tdurum select {
+  display: inline-block;
+  width: 180px;
+}
+/* yazının yerinde düzenleme kutusu */
+#yerinde {
+  position: fixed;
+  z-index: 20;
+  margin: 0;
+  padding: 2px 4px;
+  font-family: sans-serif;
+  line-height: 1.4;
+  white-space: pre;
+  overflow: hidden;
+  resize: none;
+  max-width: 90vw;
+  color: var(--tx);
+  background: var(--pn);
+  border: 2px solid var(--vg);
+  border-radius: 3px;
+}

@@ -43,52 +43,10 @@ function satirlariAl(R) {
   fit();
   bildir(`${iyi.length} nokta alındı` + (atla ? `, ${atla} satır atlandı (başlık dahil)` : ''));
 }
-const xl = document.createElement('input');
-xl.type = 'file';
-xl.accept = '.xlsx,.xls,.csv';
-const kitaplik = () =>
-  window.XLSX
-    ? Promise.resolve()
-    : new Promise((ok, hata) => {
-        const s = document.createElement('script');
-        s.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
-        s.onload = ok;
-        s.onerror = () => {
-          s.remove();
-          hata('Excel okuyucu indirilemedi. İnternet bağlantısını kontrol edin veya CSV kullanın.');
-        };
-        document.head.append(s);
-      });
-xl.onchange = async () => {
-  const f = xl.files[0];
-  xl.value = '';
-  if (!f) return;
-  try {
-    const buf = await f.arrayBuffer();
-    if (/\.csv$/i.test(f.name)) {
-      let t;
-      try {
-        t = new TextDecoder('utf-8', { fatal: true }).decode(buf);
-      } catch {
-        t = new TextDecoder('windows-1254').decode(buf);
-      }
-      const ay = t.includes(';') ? ';' : t.includes('\t') ? '\t' : ',';
-      satirlariAl(
-        t.split(/\r?\n/).map((l) => l.split(ay).map((h) => h.trim().replace(/^"|"$/g, ''))),
-      );
-    } else {
-      await kitaplik();
-      const k = XLSX.read(buf);
-      satirlariAl(XLSX.utils.sheet_to_json(k.Sheets[k.SheetNames[0]], { header: 1, defval: '' }));
-    }
-  } catch (e) {
-    bildir(e);
-  }
-};
 {
   const b = document.createElement('button');
   b.textContent = 'Excel / CSV nokta al';
-  b.onclick = () => xl.click();
+  b.onclick = () => $('#ia-dosya').click();
   cubuk.firstChild.lastChild.append(b);
 }
 refresh();

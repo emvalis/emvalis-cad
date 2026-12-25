@@ -14,7 +14,7 @@ const anahtarlar = async (on) => (await istek(depo().getAllKeys())).filter((k) =
 // boş ya da son yedekten beri değişmemiş çizim yedeklenmez
 async function yedekAl() {
   if (!vt || !D.e.length) return;
-  const imza = JSON.stringify([D.ad, D.ly, D.e, D.blok]);
+  const imza = JSON.stringify([D.ad, D.ly, D.e, D.blok, D.tdurum, D.ostil, D.ostilEtkin, D.ystil, D.ystilEtkin, D.ctip]);
   if (imza == sonYedek) return;
   await istek(depo('readwrite').put(D, 'y:' + new Date().toISOString()));
   sonYedek = imza;
@@ -58,7 +58,7 @@ async function sablon() {
     const ad = v[2].trim();
     if (!ad) throw 'Şablon adı gerekli';
     if (l.includes(ad) && !(await onay(`“${ad}” şablonu var. Üzerine yazılsın mı?`))) return;
-    await istek(depo('readwrite').put({ ly: D.ly, ayar: D.ayar, surum: D.surum }, 's:' + ad));
+    await istek(depo('readwrite').put({ ly: D.ly, ayar: D.ayar, surum: D.surum, ctip: D.ctip, ystil: D.ystil, ostil: D.ostil }, 's:' + ad));
     return bildir('Şablon kaydedildi.');
   }
   if (v[1] == '-') throw 'Kayıtlı şablon yok';

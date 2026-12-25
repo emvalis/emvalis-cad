@@ -4,11 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Emvalis CAD (Beta)</title>
-    <link rel="stylesheet" href="css/temel.css" />
-    <link rel="stylesheet" href="css/tema.css" />
-    <link rel="stylesheet" href="css/klasik.css" />
-    <link rel="stylesheet" href="css/arayuz.css" />
-    <link rel="stylesheet" href="css/serit.css" />
+    <link rel="stylesheet" href="css/degiskenler.css" />
+    <link rel="stylesheet" href="css/duzen.css" />
     <link rel="stylesheet" href="css/rehber.css" />
   </head>
   <body>
@@ -17,7 +14,7 @@
       <button id="new">Yeni</button><button id="open">Aç / içe aktar</button
       ><button id="save">Projeyi kaydet</button><button id="dxf">DXF ver</button
       ><button id="ncn">NCN ver</button>
-      <input type="file" id="file" accept=".emv,.json,.dxf,.ncn,.txt" hidden />
+      <input type="file" id="file" accept=".emv,.json,.dxf,.dwg,.ncz,.ncn,.txt" hidden />
       <span id="beta">Beta sürüm, test edilmedi. Resmî işte kullanmayın.</span>
     </header>
     <div id="tools"></div>
@@ -65,6 +62,7 @@
     <script src="js/arayuz/menuler.js"></script>
     <script src="js/arayuz/ayarlar.js"></script>
     <script src="js/veri/raporlar.js"></script>
+    <script src="js/arayuz/ikonlar.js"></script>
     <script src="js/arayuz/serit.js"></script>
     <script src="js/arayuz/eklenti.js"></script>
     <script src="js/arayuz/rehber.js"></script>
@@ -75,7 +73,9 @@
     <script src="js/araclar/dizi.js"></script>
     <script src="js/araclar/egri.js"></script>
     <script src="js/araclar/olcu.js"></script>
+    <script src="js/araclar/olcu-stil.js"></script>
     <script src="js/arayuz/tabaka.js"></script>
+    <script src="js/arayuz/tabaka-durum.js"></script>
     <script src="js/araclar/stil.js"></script>
     <script src="js/araclar/alan.js"></script>
     <script src="js/araclar/delik.js"></script>
@@ -83,8 +83,10 @@
     <script src="js/araclar/grup.js"></script>
     <script src="js/araclar/tarama.js"></script>
     <script src="js/araclar/lider.js"></script>
+    <script src="js/araclar/etiketle.js"></script>
     <script src="js/araclar/duzen.js"></script>
     <script src="js/veri/gis.js"></script>
+    <script src="js/veri/gpx-kml.js"></script>
     <script src="js/araclar/projeler.js"></script>
     <script src="js/araclar/oznitelik.js"></script>
     <script src="js/araclar/cokgen.js"></script>
@@ -93,9 +95,12 @@
     <script src="js/araclar/giris.js"></script>
     <script src="js/araclar/yakalama-ek.js"></script>
     <script src="js/araclar/daire-yay.js"></script>
+    <script src="js/araclar/teget-daire.js"></script>
     <script src="js/araclar/pafta-sev.js"></script>
     <script src="js/araclar/kutuphane.js"></script>
     <script src="js/hesap/saha.js"></script>
+    <script src="js/hesap/kesisim-ek.js"></script>
+    <script src="js/hesap/hesap-defteri.js"></script>
     <script src="js/hesap/helmert.js"></script>
     <script src="js/hesap/kadastro.js"></script>
     <script src="js/hesap/arazi-model.js"></script>
@@ -103,13 +108,33 @@
     <script src="js/araclar/spline.js"></script>
     <script src="js/araclar/spline-duzen.js"></script>
     <script src="js/araclar/blok.js"></script>
+    <script src="js/araclar/blok-dosya.js"></script>
+    <script src="js/araclar/referans.js"></script>
+    <script src="js/arayuz/gorunum-3b.js"></script>
+    <script src="js/harita/wms.js"></script>
+    <script src="js/araclar/cizgi-tipi.js"></script>
+    <script src="js/veri/ice-aktar.js"></script>
+    <script src="js/veri/dwg-al.js"></script>
+    <script src="js/veri/ncz-oku.js"></script>
     <script src="js/araclar/olcu-dxf.js"></script>
     <script src="js/araclar/tablo.js"></script>
     <script src="js/araclar/resim.js"></script>
     <script src="js/araclar/resim-konum.js"></script>
+    <script src="js/araclar/dxf-resim-al.js"></script>
     <script src="js/cekirdek/dxf-iskelet.js"></script>
     <script src="js/araclar/resim-dxf.js"></script>
     <script src="js/araclar/nokta.js"></script>
     <script src="js/araclar/izleme.js"></script>
+    <script src="js/araclar/secim.js"></script>
+    <script src="js/araclar/donustur.js"></script>
+    <script src="js/araclar/elips-buda.js"></script>
+    <script src="js/araclar/uzunluk.js"></script>
+    <script src="js/araclar/cizim-sirasi.js"></script>
+    <script src="js/araclar/tutamak.js"></script>
+    <script src="js/araclar/yazi.js"></script>
+    <script src="js/araclar/tablo-duzen.js"></script>
+    <script src="js/arayuz/ozellik-paneli.js"></script>
+    <script src="js/arayuz/sekme-duzeni.js"></script>
+    <script src="js/arayuz/ust-cubuk.js"></script>
   </body>
 </html>

@@ -12,14 +12,14 @@ ARAC.DK = ARAC.OL = (p) => {
   }
   if (tool == 'OL' && c) {
     const l = dist(a, b);
-    if (l) {
+    if (l && !olcuKilitli()) {
       const nx = -(b[1] - a[1]) / l,
         ny = (b[0] - a[0]) / l,
         h = (c[0] - a[0]) * nx + (c[1] - a[1]) * ny;
       const q = (v) => [v[0] + nx * h, v[1] + ny * h, 0];
       mark();
       ensure('OLCU');
-      D.e.push({ t: 'L', layer: 'OLCU', p: [a, b, q(b), q(a)], olcu: true });
+      D.e.push({ t: 'L', layer: 'OLCU', p: [a, b, q(b), q(a)], olcu: true, ...olcuStilAlani() });
       refresh();
     }
     pts = [];
@@ -48,15 +48,9 @@ cv.onpointerup = (v) => {
     y0 = Math.min(y, v.offsetY),
     y1 = Math.max(y, v.offsetY),
     tam = v.offsetX > x;
-  for (const e of D.e) {
-    if (!layer(e.layer).v) continue;
-    const ic = parcalar(e).map((p) => {
-      const s = S(p);
-      return s[0] >= x0 && s[0] <= x1 && s[1] >= y0 && s[1] <= y1;
-    });
-    if (tam ? ic.every(Boolean) : ic.some(Boolean)) sel.add(e);
-  }
-  for (const e of [...sel]) if (e.grup) for (const x of grupUyeleri(e)) sel.add(x);
+  // ekran dikdörtgeni dünya koordinatında dörtgen (bkz. secim.js)
+  const alan = [U(x0, y0), U(x1, y0), U(x1, y1), U(x0, y1)];
+  secimeEkle(secilebilirler().filter((e) => alanSecilir(e, alan, tam)));
   draw();
 };
 const secili = () => {
@@ -154,9 +148,21 @@ async function birlestirCizgi() {
   refresh();
 }
 async function patlat() {
-  const s = secili().filter((e) => e.t == 'L' || e.t == 'TB' || e.t == 'E');
+  const s = secili().filter((e) => e.t == 'L' || e.t == 'TB' || e.t == 'E' || (e.t == 'I' && D.blok?.[e.blok]));
+  // farklı X/Y ölçeğinde daire, yay, elips ve resim tam karşılığına çevrilemez (veri kaybı olur)
+  const egri = (ad, derin = 0) =>
+    derin < 7 && !!D.blok[ad]?.ic.some((o) => ['C', 'A', 'E', 'R'].includes(o.t) || (o.t == 'I' && egri(o.blok, derin + 1)));
+  if (s.some((e) => e.t == 'I' && Math.abs(Math.abs(e.sx ?? 1) - Math.abs(e.sy ?? 1)) > 1e-9 && egri(e.blok)))
+    throw 'X ve Y ölçeği farklı, içinde daire, yay, elips veya resim olan blok patlatılamaz';
   mark();
   for (const e of s) {
+    if (e.t == 'I') {
+      const parca = blokObjeleri(e).map(({ tablo, ...n }) => ({ ...structuredClone(n), ...(e.oz && { oz: { ...n.oz, ...e.oz } }), id: yeniKimlik() }));
+      grupYenile(parca);
+      parca.forEach((n) => ensure(n.layer));
+      D.e.splice(D.e.indexOf(e), 1, ...parca);
+      continue;
+    }
     if (e.t == 'TB') {
       D.e.splice(D.e.indexOf(e), 1, ...tabloObjeleri(e));
       continue;
@@ -186,17 +192,13 @@ async function tabakaTasi() {
   refresh();
 }
 async function tabakaAd() {
-  const v = await form(`"${cur}" tabakasının adını değiştir`, ['Yeni ad']);
-  if (!v) return;
-  if (D.ly.some((l) => l.n == v[0])) throw 'Bu ad kullanılıyor';
-  mark();
-  for (const e of D.e) if (e.layer == cur) e.layer = v[0];
-  layer(cur).n = v[0];
-  cur = v[0];
-  refresh();
+  const eski = cur,
+    v = await form(`"${eski}" tabakasının adını değiştir`, ['Yeni ad']);
+  if (v) tabakaYenidenAdlandir(eski, v[0]);
 }
 async function tabakaSil() {
   if (D.ly.length < 2) throw 'Son tabaka silinemez';
+  if (layer(cur).kilit) throw 'Kilitli tabaka silinemez';
   if (D.e.some((e) => e.layer == cur && kilitliNokta(e))) throw 'Tabakada kilitli nokta var, silinemez';
   if (!(await onay(`"${cur}" tabakası ve objeleri silinsin mi?`))) return;
   mark();

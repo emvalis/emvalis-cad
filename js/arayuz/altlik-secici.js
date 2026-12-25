@@ -1,5 +1,10 @@
 // Arayüz ve altlık seçici
-const ik = (d) => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+// '|' sonrası parça vurgu rengiyle çizilir
+const ik = (d) =>
+  `<svg viewBox="0 0 24 24">${d
+    .split('|')
+    .map((p, i) => `<path${i ? ' class="vurgu"' : ''} d="${p}"/>`)
+    .join('')}</svg>`;
 const IKON = {
   Seç: 'M5 3l14 8-6 1.5L10 19z',
   Kaydır: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3',

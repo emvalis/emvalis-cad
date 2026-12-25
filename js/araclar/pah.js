@@ -1,4 +1,56 @@
 // İki kenar arasında yuvarlatma ve pah
+// en az biri yay/daire olan yuvarlatma. Daire kırpılmaz; çizgi ve yay teğet noktasına getirilir
+function yayYuvarlat(s1, s2, r) {
+  if (s1.e === s2.e) return 'İki ayrı obje seçin';
+  if (!(r > 0)) return 'Yay ve dairede yarıçap sıfırdan büyük olmalı';
+  const secim = [s1, s2].map((s) => tegetOgesi(s.e, s.p)),
+    c = secim.every(Boolean) && tegetDaire(secim, { r });
+  if (!c) return 'Bu yarıçapla teğet yay bulunamadı';
+  const O = c.p[0],
+    aci = (m, p) => norm(Math.atan2(p[1] - m[1], p[0] - m[0]));
+  // T: teğet noktası, obje: kırpılmış hali, yon: kalan parçadan T'ye gidiş yönü
+  const uygula = ({ e, k, a, b, tik }) => {
+    if (e.t != 'L') {
+      const d = dist(e.p[0], O) || 1,
+        T = [1, -1]
+          .map((i) => [e.p[0][0] + (i * e.r * (O[0] - e.p[0][0])) / d, e.p[0][1] + (i * e.r * (O[1] - e.p[0][1])) / d, e.p[0][2] || 0])
+          .find((q) => Math.abs(dist(q, O) - r) < 1e-6);
+      if (!T) return 'Teğet noktası hesaplanamadı';
+      if (e.t == 'C') return { T, obje: e };
+      const boy = norm(e.a1 - e.a0),
+        g = aci(e.p[0], T),
+        t = norm(g - e.a0),
+        // yay içinde: tıklanan taraf kalır; dışında: yakın uç uzar
+        once = t <= boy ? norm(aci(e.p[0], tik) - e.a0) < t : norm(t - boy) < norm(-t),
+        i = once ? 1 : -1;
+      return { T, obje: once ? { ...e, a1: g } : { ...e, a0: g }, yon: [-i * Math.sin(g), i * Math.cos(g)] };
+    }
+    if (e.closed) return 'Yay veya daire ile yuvarlatmada açık çizgi seçin';
+    const dy = b[0] - a[0],
+      dx = b[1] - a[1],
+      L2 = dy * dy + dx * dx,
+      oran = (p) => ((p[0] - a[0]) * dy + (p[1] - a[1]) * dx) / L2,
+      t = oran(O),
+      T = lerp(a, b, t),
+      once = oran(tik) < t,
+      i = (once ? 1 : -1) / Math.sqrt(L2);
+    if (once ? k != e.p.length - 2 || t <= 1e-9 : k != 0 || t >= 1 - 1e-9) return 'Açık çizginin uç kenarını, kalacak tarafından seçin';
+    return { T, obje: { ...e, p: once ? [...e.p.slice(0, k + 1), T] : [T, ...e.p.slice(1)] }, yon: [dy * i, dx * i] };
+  };
+  const u = secim.map(uygula),
+    hata = u.find((v) => typeof v == 'string');
+  if (hata) return hata;
+  let [g1, g2] = u.map((v) => aci(O, v.T));
+  // yay, kalan parçanın devamı olacak yönde döner
+  const j = u.findIndex((v) => v.yon),
+    ters =
+      j < 0
+        ? norm(g2 - g1) > Math.PI
+        : (-Math.sin([g1, g2][j]) * u[j].yon[0] + Math.cos([g1, g2][j]) * u[j].yon[1] > 0) != (j == 0);
+  if (ters) [g1, g2] = [g2, g1];
+  const { layer: ly, renk, kal, tip } = s1.e;
+  return [...u.map((v) => v.obje), { t: 'A', layer: ly, renk, kal, tip, p: [O], r, a0: g1, a1: g2 }];
+}
 Object.assign(TOOLS, {
   YV: ['Yuvarlat (2 çizgi)', 'Kalacak tarafından birinci, sonra ikinci çizgiyi tıklayın'],
   PH: ['Pah kır', 'Kalacak tarafından birinci, sonra ikinci çizgiyi tıklayın'],
@@ -111,9 +163,11 @@ function kose2(s1, s2, d, yuvarlak) {
       b = v.offsetY,
       e = hit(a, b),
       ipucu = (t) => ($('#hint').textContent = t);
-    if (!e || e.t != 'L') return ipucu('Bir çizgi veya alan kenarı tıklayın');
+    const egri = e && tool == 'YV' && (e.t == 'A' || e.t == 'C');
+    if (!e || e.olcu || !(e.t == 'L' || egri))
+      return ipucu(tool == 'YV' ? 'Bir çizgi, alan kenarı, yay veya daire tıklayın' : 'Bir çizgi veya alan kenarı tıklayın');
     const p = U(a, b),
-      s = { e, p, i: near(verts(e), p).i, arac: pts, t: tool };
+      s = { e, p, i: e.t == 'L' ? near(verts(e), p).i : 0, arac: pts, t: tool };
     if (!ilk || ilk.arac !== pts || !D.e.includes(ilk.e)) {
       ilk = s;
       sel = new Set([e]);
@@ -136,7 +190,8 @@ function kose2(s1, s2, d, yuvarlak) {
     if (!g) return ipucu(TOOLS[t][1]);
     const d = g.map(sayi);
     if (!d.every(isFinite)) return ipucu('Sayı okunamadı');
-    const r = kose2(s1, s, t == 'YV' ? d[0] : d, t == 'YV');
+    const r =
+      s1.e.t == 'L' && s.e.t == 'L' ? kose2(s1, s, t == 'YV' ? d[0] : d, t == 'YV') : yayYuvarlat(s1, s, d[0]);
     if (typeof r == 'string') return ipucu(r);
     son[t] = g;
     mark();

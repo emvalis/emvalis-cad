@@ -24,11 +24,11 @@ with sync_playwright() as p:
     $('#dxf').onclick();window.down=gercek;
     const degismedi=JSON.stringify(D)==once;
     let s='';for(const x of veri)s+=String.fromCharCode(x);
-    // resimsiz proje eski biçimde kalmalı
+    // resimsiz proje tek DXF iner (elips / spline olduğu için AutoCAD 2000 biçiminde)
     D.e=D.e.filter(e=>e.t!='R');let eski;window.down=(a,v)=>eski=[a,v];$('#dxf').onclick();window.down=gercek;
     return {ad,zip:btoa(s),degismedi,eski:eski[0],eskiMetin:eski[1]}}""")
     assert not err, err
-    assert r['ad'] == 'emvalis-dxf.zip' and r['degismedi'] and r['eski'] == 'cizim.dxf' and 'AC1015' not in r['eskiMetin']
+    assert r['ad'] == 'emvalis-dxf.zip' and r['degismedi'] and r['eski'] == 'cizim.dxf' and 'AC1015' in r['eskiMetin']
     z = zipfile.ZipFile(io.BytesIO(base64.b64decode(r['zip'])))
     assert z.testzip() is None and sorted(z.namelist()) == ['cizim.dxf', 'resim1.png', 'resim2.png']
     with tempfile.TemporaryDirectory() as d:

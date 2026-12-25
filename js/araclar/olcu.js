@@ -32,18 +32,20 @@ function yaricapOlcu(e, yer, cap) {
     {
       t: 'T',
       p: [[yer[0], yer[1], 0]],
-      text: cap ? 'Ø' + (2 * e.r).toFixed(2) : 'R=' + e.r.toFixed(2),
+      text: cap ? 'Ø' + (2 * e.r).toFixed(olcuStili(D.ostilEtkin).hane) : 'R=' + e.r.toFixed(olcuStili(D.ostilEtkin).hane),
     },
   ];
 }
 {
   let ilk = null;
   const yaz = (l) => {
-    if (!l) return;
+    if (!l || olcuKilitli()) return;
+    // açı, yarıçap ve çap ölçüsü etkin stilin yazı boyunu (ve basamağını) oluşturulurken alır
+    const { h } = olcuStili(D.ostilEtkin);
     mark();
     ensure('OLCU');
     const grup = yeniKimlik(); // ölçü parçaları birlikte seçilir
-    D.e.push(...l.map((x) => ({ layer: 'OLCU', grup, ...x })));
+    D.e.push(...l.map((x) => ({ layer: 'OLCU', grup, ...(h && x.t == 'T' && { h }), ...x })));
     refresh();
   };
   ARAC.OR = ARAC.OC = (p) => {
@@ -90,8 +92,5 @@ function olcuObjeleri(e) {
     h = (d[0] - a[0]) * nx + (d[1] - a[1]) * ny,
     q = (v) => [v[0] + nx * h, v[1] + ny * h, 0],
     ortak = { layer: e.layer, renk: e.renk };
-  return [
-    ...[[a, q(a)], [b, q(b)], [q(a), q(b)]].map((p) => ({ ...ortak, t: 'L', p })),
-    { ...ortak, t: 'T', p: [lerp(q(a), q(b), 0.5)], text: l.toFixed(2) },
-  ];
+  return olcuParcalari(e, a, b, q(a), q(b), ortak);
 }

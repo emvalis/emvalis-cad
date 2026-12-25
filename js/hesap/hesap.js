@@ -2,23 +2,29 @@
 const G = Math.PI / 200,
   f3 = (n) => n.toFixed(3),
   sayi = (s) => parseFloat(String(s).trim().replace(',', '.'));
-const dlg = document.createElement('dialog');
-document.body.append(dlg);
+const anaDlg = document.createElement('dialog');
+// form() normalde pencereye çizer; özellik paneli kısa süreliğine kendi kutusunu gösterir
+let dlg = anaDlg;
+document.body.append(anaDlg);
 // alan: 'Etiket' ya da { ad, secenek: [...], deger }; secenek verilirse liste olur
 function form(title, fields) {
   return new Promise((res) => {
-    dlg.textContent = '';
+    const d = dlg,
+      pencerede = d == anaDlg;
+    d.textContent = '';
     const f = document.createElement('form');
-    f.method = 'dialog';
+    if (pencerede) f.method = 'dialog';
     const h = document.createElement('h3');
     h.textContent = title;
     f.append(h);
     const ins = fields.map((t) => {
-      const { ad, secenek, deger, cok } = typeof t == 'string' ? { ad: t } : t,
+      const { ad, secenek, deger, cok, bos, ham } = typeof t == 'string' ? { ad: t } : t,
         l = document.createElement('label'),
         i = document.createElement(secenek ? 'select' : cok ? 'textarea' : 'input');
       l.textContent = ad;
-      i.required = true;
+      i.required = !bos;
+      // ham: baştaki/sondaki boşluk korunur (ön ek, son ek)
+      if (ham) i.dataset.ham = '1';
       if (secenek) i.append(...secenek.map((s) => new Option(s)));
       if (deger !== undefined) i.value = deger;
       l.append(i);
@@ -35,10 +41,18 @@ function form(title, fields) {
       if (v == 'no') b.formNoValidate = true;
       f.append(b);
     }
-    dlg.append(f);
-    dlg.returnValue = '';
-    dlg.onclose = () => res(dlg.returnValue == 'ok' ? ins.map((i) => i.value.trim()) : null);
-    dlg.showModal();
+    d.append(f);
+    const sonuc = (ok) => res(ok ? ins.map((i) => (i.dataset.ham ? i.value : i.value.trim())) : null);
+    if (!pencerede) {
+      f.onsubmit = (v) => {
+        v.preventDefault();
+        sonuc(v.submitter?.value != 'no');
+      };
+      return;
+    }
+    d.returnValue = '';
+    d.onclose = () => sonuc(d.returnValue == 'ok');
+    d.showModal();
     olay.yay('form-acildi');
   });
 }
