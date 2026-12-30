@@ -12,7 +12,7 @@ function grupluEkle(tabaka, liste) {
 
 async function paftaCercevesi() {
   const v = await form('Pafta çerçevesi (ekranın ortasına)', [
-    { ad: 'Kâğıt', secenek: Object.keys(KAGIT), deger: 'A3 yatay' },
+    { ad: 'Kâğıt', secenek: Object.keys(KAGIT), deger: 'A3 yatay', hatirla: true },
     { ad: 'Ölçek 1/', deger: D.ayar?.olcek || 1000 },
     { ad: 'Başlık', deger: D.ad || '' },
   ]);
@@ -62,7 +62,7 @@ async function sevTarama() {
   const s = [...sel];
   if (s.length != 2 || s.some((e) => e.t != 'L')) throw 'Önce iki çizgi seçin: önce şev üstü, sonra şev altı';
   const v = await form('Şev taraması', [
-    { ad: 'Çizgi aralığı (m)', deger: 2 },
+    { ad: 'Çizgi aralığı (m)', deger: 2, hatirla: (v) => sayi(v) > 0 },
     { ad: 'Üst çizgi', secenek: ['ilk seçilen', 'ikinci seçilen'] },
   ]);
   if (!v) return;
@@ -74,3 +74,5 @@ async function sevTarama() {
   grupluEkle('SEV', l);
 }
 komutEkle('Objeler', 'Şev taraması', sevTarama, 'Eğri', 'İşaret');
+komutEkle('Proje', 'Baskı alanı seç', 'BA', 'Araçlar', 'Diğer');
+komutEkle('Proje', 'Kalem tablosu', kalemTablosu, 'Proje', 'Çıktı');

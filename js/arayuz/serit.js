@@ -35,7 +35,7 @@ const SERIT = {
     Geçmiş: ['Geri al*', 'Yinele*'],
     Dönüştür: ['Taşı*', 'Kopyala*', 'Döndür*', 'Ölçekle*', 'Aynala*'],
     Geometri: ['Paralel', 'Buda', 'Uzat', 'Birleştir', 'Patlat', 'Köşe yuvarlat'],
-    Açıklama: ['Ölçülendir*', 'Tarama', 'Karelaj', 'Nokta sembolü'],
+    Açıklama: ['Ölçülendir*', 'Tara', 'Karelaj', 'Nokta sembolü'],
   },
   Hesap: {
     Nokta: ['Kutupsal alım*', 'Aplikasyon*', 'Dik inme', 'Kesişim'],
@@ -137,7 +137,16 @@ const SERIT_ETIKET = {
   'Kesişimlerden böl': 'Böl',
 };
 // yer daralınca bu gruplardaki komutlar en son ▾ menüsüne taşınır
-const SERIT_ONCELIKLI = ['Düzenleme Araçları', 'Dönüşüm Araçları'];
+const SERIT_ONCELIKLI = [
+  'Düzenleme Araçları',
+  'Dönüşüm Araçları',
+  'Dizi Araçları',
+  'Ölçülendirme',
+  'Etiket ve lider',
+  'Grid ve pafta',
+  'Editörler',
+  'Raporlar',
+];
 const oncelik = (g_) => +SERIT_ONCELIKLI.includes(g_.querySelector('small').textContent);
 const komutBtn = (ham, kucukYazi) => {
   const [ilk, ...secenekler] = ham.split('>'),
@@ -153,6 +162,7 @@ const komutBtn = (ham, kucukYazi) => {
     if (tool == t) b.className = 'on';
   }
   b.onclick = () => h.click();
+  b.dataset.komut = ad; // ayrıntılı ipucu için
   if (secenekler.length && !kucukYazi) {
     b.secenekler = secenekler.map((n) => komutBtn(n)).filter(Boolean);
     if (b.secenekler.some((x) => x.dataset.t == tool)) b.className = 'on';
@@ -169,6 +179,8 @@ const komutBtn = (ham, kucukYazi) => {
   }
   return b;
 };
+// komut düğmesi olmayan şerit grupları: SERIT_PANEL[sekme] = [[başlık, içerikÜreten]]
+const SERIT_PANEL = {};
 function sekme(ad) {
   serit.textContent = '';
   for (const b of sekmeler.children) b.classList.toggle('etkin', b.textContent == ad);
@@ -188,6 +200,11 @@ function sekme(ad) {
     }
     if (kucukler.children.length) ic.append(kucukler);
     g_.append(ic, el('small', { textContent: baslik }));
+    serit.append(g_);
+  }
+  for (const [baslik, uret] of SERIT_PANEL[ad] || []) {
+    const g_ = el('div', { className: 'grup' });
+    g_.append(uret(), el('small', { textContent: baslik }));
     serit.append(g_);
   }
   seritSigdir();
@@ -310,7 +327,14 @@ function komutEkle(menu, ad, is, sekmeAdi, grup) {
     const k = Object.keys(KISA).find((k) => KISA[k] == is);
     if (k) b.dataset.k = k;
     b.onclick = () => setTool(is);
-  } else b.onclick = () => is().catch((e) => bildir(e));
+  } else
+    b.onclick = async () => {
+      try {
+        await is();
+      } catch (e) {
+        bildir(e);
+      }
+    };
   [...cubuk.querySelectorAll('details')]
     .find((d) => d.firstChild.textContent == menu)
     .lastChild.append(b);

@@ -2,14 +2,37 @@
 let alt = null,
   raster = null;
 const tiles = {};
-const KAYNAK = {
-  harita: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png', '© OpenStreetMap katkıcıları'],
-  uydu: [
-    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-    'Görüntü: Esri, Maxar, Earthstar Geographics',
-  ],
-};
+const altGorunum = { parlak: 100, gri: false, ust: [] }; // AH-01: altlık penceresinden ayarlanır
+// [adres, kaynak yazısı, en büyük yakınlık]; liste js/harita/kaynaklar.js, WMS ve Google çalışırken eklenir
+const KAYNAK = Object.fromEntries(KAYNAKLAR.map((k) => [k.id, [k.url, k.yazi, k.max, k.oku]]));
+// GA-13: altlıkların çizim sırası (ilk yazılan altta), görünürlük (gizli) ve saydamlık Referanslar ağacından
+let altlikSira = ['harita', 'goruntu'];
 function altlikCiz() {
+  for (const k of altlikSira) {
+    const kaynak = k == 'harita' ? alt : raster;
+    if (!kaynak || kaynak.gizli) continue;
+    g.save();
+    g.globalAlpha = (kaynak.saydam ?? 100) / 100;
+    if (k == 'harita') g.filter = `brightness(${altGorunum.parlak}%) grayscale(${altGorunum.gri ? 1 : 0})`;
+    if (k == 'harita') for (const src of [alt.src, ...altGorunum.ust]) karoCiz(src);
+    else goruntuCiz();
+    g.restore();
+  }
+  // kaynak yazısı, görüntü altlığı üstte olsa da okunur kalır
+  if (alt && !alt.gizli) {
+    // her açık katmanın kaynak yazısı ayrı satırda
+    [alt.src, ...altGorunum.ust]
+      .filter((id) => KAYNAK[id])
+      .forEach((id, i) => {
+        const y = H - 16 * (i + 1);
+        g.fillStyle = '#fff';
+        g.fillRect(0, y, g.measureText(KAYNAK[id][1]).width + 8, 16);
+        g.fillStyle = '#000';
+        g.fillText(KAYNAK[id][1], 4, y + 12);
+      });
+  }
+}
+function goruntuCiz() {
   if (raster) {
     const [A, Dd, B, E, C, F] = raster.w,
       o = S([C, F]),
@@ -19,8 +42,10 @@ function altlikCiz() {
     g.drawImage(raster.img, -0.5, -0.5);
     g.restore();
   }
-  if (!alt) return;
-  const { P, dat, src } = alt,
+}
+function karoCiz(src) {
+  if (!alt || !KAYNAK[src]) return;
+  const { P, dat } = alt,
     ll = (p) => datum(...P.geri(p[0], p[1]), 0, dat, 'ITRF');
   const c = [
     [0, 0],
@@ -66,7 +91,7 @@ function altlikCiz() {
         t = tiles[u] = new Image();
         t.onload = () => draw();
         t.onerror = () => {
-          if (alt && !alt.hata) {
+          if (alt && !alt.hata && src == alt.src) {
             alt.hata = 1;
             bildir(
               'Harita karoları yüklenemedi. İnterneti kontrol edin, dosyayı web adresinden açın veya başka altlık seçin.',
@@ -74,7 +99,9 @@ function altlikCiz() {
           }
         };
         t.referrerPolicy = 'strict-origin-when-cross-origin';
-        t.src = u;
+        const oku = KAYNAK[src][3];
+        if (oku) oku(z, x, y).then((a) => a && (t.src = a), () => t.onerror());
+        else t.src = u;
       }
       if (!t.complete || !t.naturalWidth) continue;
       const a = kose(x, y),
@@ -91,10 +118,6 @@ function altlikCiz() {
       g.drawImage(t, 0, 0, 256.6, 256.6);
       g.restore();
     }
-  g.fillStyle = '#fff';
-  g.fillRect(0, H - 16, g.measureText(KAYNAK[src][1]).width + 8, 16);
-  g.fillStyle = '#000';
-  g.fillText(KAYNAK[src][1], 4, H - 4);
 }
 async function altlikAc() {
   const v = await form('Altlık harita', [

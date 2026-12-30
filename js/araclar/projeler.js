@@ -1,9 +1,20 @@
 // A10 adlı projeler ve projeler arası pano
 const depo = (mod = 'readonly') => vt.transaction('proje', mod).objectStore('proje');
 const projeAdlari = async () => (await istek(depo().getAllKeys())).filter((k) => k.startsWith('p:')).map((k) => k.slice(2));
+// karşılama ekranındaki "son projeler" sırası (en yeni başta)
+function sonProjeler() {
+  try {
+    const l = JSON.parse(localStorage.getItem('emvalis-son-projeler'));
+    return Array.isArray(l) ? l : [];
+  } catch {
+    return [];
+  }
+}
+const sonProjeEkle = (ad) => yaz('emvalis-son-projeler', JSON.stringify([ad, ...sonProjeler().filter((x) => x != ad)].slice(0, 20)));
 async function projeYaz(ad) {
   D.ad = ad;
   await istek(depo('readwrite').put(D, 'p:' + ad));
+  sonProjeEkle(ad);
   refresh();
 }
 async function projeGec(ad) {
@@ -11,6 +22,7 @@ async function projeGec(ad) {
   if (!yeni) throw 'Proje bulunamadı';
   kaydetSimdi();
   D = yeni;
+  if (ad) sonProjeEkle(ad);
   // geri alma geçmişi projeye özeldir
   hist.length = redo.length = 0;
   sel.clear();

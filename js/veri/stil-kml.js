@@ -84,7 +84,7 @@ kf.onchange = async () => {
 const lejant = () =>
   '<h4>Lejant</h4>' +
   D.ly
-    .filter((l) => l.v && D.e.some((e) => e.layer == l.n))
+    .filter((l) => l.v && l.yazdir !== false && D.e.some((e) => e.layer == l.n))
     .map(
       (l) =>
         `<div><svg width="14mm" height="3mm"><line x1="0" y1="5" x2="50" y2="5" stroke="#000" stroke-width="${l.kal || 1}" stroke-dasharray="${DASH[l.tip] || ''}"/></svg> ${xml(l.n)}</div>`,

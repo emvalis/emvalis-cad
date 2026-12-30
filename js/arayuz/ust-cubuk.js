@@ -8,6 +8,7 @@ const UYG_MENU = [
   ['Dışa aktar', null, ['DXF ver', 'NCN ver', 'KML ver', 'GeoJSON ver', 'Shapefile ver', 'GPX ver', 'Ekran görüntüsü (PNG) ver']],
   ['Pafta / PDF', 'Yazdır (Pafta / PDF)…'],
   ['Ayarlar'],
+  ['Kişiselleştir'],
 ];
 const uygKomut = (ad) => (kaynak(ad) || [...cubuk.children].find((b) => b.textContent == ad))?.click();
 const uygDugme = el('button', { id: 'uyg', textContent: 'Emvalis ▾', title: 'Uygulama menüsü' }),

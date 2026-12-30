@@ -10,7 +10,7 @@ cv.onpointerdown = (v) => {
         t &&
         t.p.some((p) => {
           const [a, b] = S(p);
-          return Math.hypot(a - v.offsetX, b - v.offsetY) < 7;
+          return Math.hypot(a - v.offsetX, b - v.offsetY) < 7 * dokunmaPay;
         }),
       e = !tutamac && hit(v.offsetX, v.offsetY);
     if (e) {

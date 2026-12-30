@@ -7,6 +7,18 @@ const anaDlg = document.createElement('dialog');
 let dlg = anaDlg;
 document.body.append(anaDlg);
 // alan: 'Etiket' ya da { ad, secenek: [...], deger }; secenek verilirse liste olur
+// GA-19: pencerelerde son girilen değerler (bu tarayıcıda). Yalnız çağıranın değer vermediği
+// ya da hatirla: true dediği alanlar doldurulur; nesnenin kendi değeri ezilmez
+const FORM_HAFIZA = 'emvalis-form-hafiza';
+function formHafiza() {
+  try {
+    return JSON.parse(localStorage.getItem(FORM_HAFIZA)) || {};
+  } catch {
+    return {};
+  }
+}
+// başlıktaki ve alan adındaki sayılar (3 nesne, 12 nokta) anahtarı değiştirmesin
+const formAnahtar = (baslik, ad) => (baslik.replace(/\(.*?\)/g, '') + '|' + ad).replace(/\d+/g, '').trim();
 function form(title, fields) {
   return new Promise((res) => {
     const d = dlg,
@@ -17,8 +29,10 @@ function form(title, fields) {
     const h = document.createElement('h3');
     h.textContent = title;
     f.append(h);
+    const hafiza = formHafiza(),
+      hatirlanan = [];
     const ins = fields.map((t) => {
-      const { ad, secenek, deger, cok, bos, ham } = typeof t == 'string' ? { ad: t } : t,
+      const { ad, secenek, deger, cok, bos, ham, hatirla } = typeof t == 'string' ? { ad: t } : t,
         l = document.createElement('label'),
         i = document.createElement(secenek ? 'select' : cok ? 'textarea' : 'input');
       l.textContent = ad;
@@ -27,6 +41,17 @@ function form(title, fields) {
       if (ham) i.dataset.ham = '1';
       if (secenek) i.append(...secenek.map((s) => new Option(s)));
       if (deger !== undefined) i.value = deger;
+      if (deger === undefined || hatirla) {
+        const anahtar = formAnahtar(title, ad),
+          eski = hafiza[anahtar];
+        // hatirla bir işlevse yalnız onun kabul ettiği değer saklanır
+        hatirlanan.push([anahtar, i, typeof hatirla == 'function' ? hatirla : null]);
+        // silme seçenekleri kendiliğinden seçili gelmesin
+        if (typeof eski == 'string' && (!secenek || (secenek.includes(eski) && !/sil/i.test(eski)))) {
+          i.value = eski;
+          if (!secenek) i.onfocus = () => i.select();
+        }
+      }
       l.append(i);
       f.append(l);
       return i;
@@ -42,7 +67,14 @@ function form(title, fields) {
       f.append(b);
     }
     d.append(f);
-    const sonuc = (ok) => res(ok ? ins.map((i) => (i.dataset.ham ? i.value : i.value.trim())) : null);
+    const sonuc = (ok) => {
+      if (ok && hatirlanan.length) {
+        const h = formHafiza();
+        for (const [anahtar, i, gecerli] of hatirlanan) if (!gecerli || gecerli(i.value)) h[anahtar] = i.value;
+        yaz(FORM_HAFIZA, JSON.stringify(h));
+      }
+      res(ok ? ins.map((i) => (i.dataset.ham ? i.value : i.value.trim())) : null);
+    };
     if (!pencerede) {
       f.onsubmit = (v) => {
         v.preventDefault();

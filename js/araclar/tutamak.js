@@ -64,7 +64,7 @@
     if (e && v.button == 0 && !v.shiftKey) {
       const i = tutamaklar(e).findIndex(([p]) => {
         const [a, b] = S(p);
-        return Math.hypot(a - v.offsetX, b - v.offsetY) < 7;
+        return Math.hypot(a - v.offsetX, b - v.offsetY) < 7 * dokunmaPay;
       });
       if (i >= 0) {
         tutulan = { e, i, once: false, x: v.offsetX, y: v.offsetY };

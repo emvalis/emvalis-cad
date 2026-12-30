@@ -235,8 +235,8 @@ async function egriCiz() {
   const adlar = modelAdlari();
   const v = await form('Eşyükselti', [
     { ad: 'Kaynak', secenek: adlar.length ? adlar : ['görünen noktalar'] },
-    { ad: 'Eğri aralığı (m)', deger: 1 },
-    { ad: 'Ana eğri (kaç aralıkta bir)', deger: 5 },
+    { ad: 'Eğri aralığı (m)', deger: 1, hatirla: (v) => sayi(v) > 0 },
+    { ad: 'Ana eğri (kaç aralıkta bir)', deger: 5, hatirla: (v) => sayi(v) >= 1 },
     { ad: 'Yumuşatma', secenek: ['yok', 'var'] },
   ]);
   if (!v) return;

@@ -129,7 +129,7 @@
       sec('Yarıçap (daire ve yay)', 'evet'),
       { ad: 'Noktalara', secenek: ['yazma', 'kot', 'koordinat'] },
       { ad: 'Yazı yüksekliği (m)', deger: (2 * (D.ayar?.olcek || 1000)) / 1000 },
-      { ad: 'Ondalık basamak (0-4)', deger: 2 },
+      { ad: 'Ondalık basamak (0-4)', deger: 2, hatirla: (v) => /^[0-4]$/.test(v.trim()) },
       { ad: 'Etiket tabakası', deger: 'ETIKET' },
     ]);
     if (!v) return;

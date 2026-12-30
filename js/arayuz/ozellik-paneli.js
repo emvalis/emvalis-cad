@@ -118,7 +118,12 @@
   komutEkle(
     'Görünüm',
     'Özellik paneli',
-    async () => panelAcKapat(),
+    // GA-14: panel başka bir sol sekmenin arkasındaysa önce o sekme gösterilir
+    async () => {
+      if (acik && panel.offsetParent === null) return solGoster('ozellik');
+      panelAcKapat();
+      if (acik) solGoster('ozellik');
+    },
     'Görünüm',
     'Ekran',
   );

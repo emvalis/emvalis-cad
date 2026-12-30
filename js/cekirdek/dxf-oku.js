@@ -157,14 +157,10 @@ function dxfTemel(c, blok, derin, say) {
       break;
     case 'XLINE':
     case 'RAY': {
-      // sonsuz doğru yerine her yöne 1 km yardımcı çizgi, ayrı tabakada
       const a = nk(10),
         d = nk(11),
-        u = Math.hypot(...d);
-      if (!u) return [];
-      const git = (m) => a.map((v, i) => v + (d[i] / u) * m);
-      s = cizgi([c.type == 'RAY' ? a : git(-1000), git(1000)]);
-      s.forEach((x) => (x.layer = n + '_YARDIMCI'));
+        u = Math.hypot(d[0], d[1]); // düşey doğru planda gösterilemez
+      if (u) s = [{ layer: n, t: 'XL', p: [a, [a[0] + d[0] / u, a[1] + d[1] / u, a[2]]], ...(c.type == 'RAY' && { isin: true }) }];
       break;
     }
     case 'MLINE': {

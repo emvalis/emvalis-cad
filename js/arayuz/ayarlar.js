@@ -107,6 +107,8 @@ function ayarlar() {
         ['#000000', 'Siyah'],
         ['#2b2f36', 'Koyu gri'],
         ['#0c1f33', 'Lacivert'],
+        // Görünüm sekmesinden seçilen özel renk kaydederken kaybolmasın
+        ...(['', '#000000', '#2b2f36', '#0c1f33'].includes(ayar.zemin) ? [] : [[ayar.zemin, 'Özel']]),
       ],
       ayar.zemin,
     ) +
@@ -190,9 +192,16 @@ addEventListener('pointerdown', (e) => {
       .map(parseFloat)
       .map((n) => n || 0),
     x = e.clientX,
-    y = e.clientY;
+    y = e.clientY,
+    r = h.getBoundingClientRect();
   h.setPointerCapture(e.pointerId);
-  h.onpointermove = (m) => (d.style.translate = `${px + m.clientX - x}px ${py + m.clientY - y}px`);
+  // başlık ekran dışına kaçmasın, pencere geri alınabilsin
+  const sinir = (v, alt, ust) => Math.min(Math.max(v, alt), ust);
+  h.onpointermove = (m) => {
+    const dx = sinir(m.clientX - x, 120 - r.right, innerWidth - 120 - r.left),
+      dy = sinir(m.clientY - y, -r.top, innerHeight - r.height - r.top);
+    d.style.translate = `${px + dx}px ${py + dy}px`;
+  };
   h.onpointerup = h.onpointercancel = () => (h.onpointermove = null);
 });
 

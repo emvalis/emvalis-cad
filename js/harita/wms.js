@@ -16,6 +16,27 @@ function wmsKutu(x, y, z) {
   return [-WM_SINIR + x * s, WM_SINIR - (y + 1) * s, -WM_SINIR + (x + 1) * s, WM_SINIR - y * s].join(',');
 }
 
+// sunucunun yayımladığı katman adları (GetCapabilities)
+async function wmsKatmanlar(adres) {
+  const u = new URL(adres);
+  if (!/^https?:$/.test(u.protocol)) throw 'Adres http veya https ile başlamalı';
+  for (const k of [...u.searchParams.keys()]) if (['SERVICE', 'REQUEST', 'VERSION'].includes(k.toUpperCase())) u.searchParams.delete(k);
+  u.searchParams.set('SERVICE', 'WMS');
+  u.searchParams.set('REQUEST', 'GetCapabilities');
+  let metin;
+  try {
+    const y = await fetch(u, { signal: AbortSignal.timeout(15000) });
+    if (!y.ok) throw new Error(y.status);
+    metin = await y.text();
+  } catch {
+    throw 'Katman listesi alınamadı (sunucu tarayıcı erişimine kapalı olabilir). Katman adını elle yazın.';
+  }
+  const x = new DOMParser().parseFromString(metin, 'text/xml');
+  const adlar = [...x.querySelectorAll('Layer > Name')].map((n) => n.textContent.trim()).filter(Boolean);
+  if (!adlar.length) throw 'Sunucu yanıtında katman bulunamadı';
+  return [...new Set(adlar)];
+}
+
 async function wmsEkle() {
   let son = {};
   try {
@@ -23,12 +44,17 @@ async function wmsEkle() {
   } catch {}
   const v = await form('WMS katmanı', [
     { ad: 'Sunucu adresi', deger: son.adres || '' },
-    { ad: 'Katman adı (birden çoksa virgülle)', deger: son.katman || '' },
+    { ad: 'Katman adı (virgülle; boş bırakırsanız sunucudan listelenir)', deger: son.katman || '' },
     sistemAlani('Çizimin sistemi'),
   ]);
   if (!v) return;
-  const [adres, katman] = [v[0].trim(), v[1].trim()];
-  if (!katman) throw 'Katman adı gerekli';
+  const adres = v[0].trim();
+  let katman = v[1].trim();
+  if (!katman) {
+    const sec = await form('WMS katmanı seçin', [{ ad: 'Katman', secenek: await wmsKatmanlar(adres) }]);
+    if (!sec) return;
+    katman = sec[0];
+  }
   KAYNAK.wms = [wmsSablon(adres, katman), 'WMS: ' + new URL(adres).hostname];
   try {
     localStorage.setItem('emvalis-wms', JSON.stringify({ adres, katman }));

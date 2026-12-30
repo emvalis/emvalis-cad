@@ -3,13 +3,31 @@ const IDX = { kirli: true, kaynak: null, adet: 0, h: 1, y0: 0, x0: 0, hucre: new
 const indeksKirlet = () => {
   IDX.kirli = true;
 };
+// blok, tablo, resim ve ölçüde e.p yalnız yerleştirme noktalarıdır: kutu görünen parçaları da kapsar
+function kutuNoktalari(e) {
+  const acik =
+    e.t == 'I' && typeof blokObjeleri == 'function'
+      ? blokObjeleri(e)
+      : (e.t == 'TB' || e.t == 'R' || e.olcu) && typeof halkaObjeleri == 'function'
+        ? halkaObjeleri(e)
+        : null;
+  if (e.t == 'XL') return TUR.XL.sinir(e).p;
+  if (!acik) return e.p;
+  return e.p.concat(
+    acik.flatMap((n) =>
+      n.r
+        ? [[n.p[0][0] - n.r, n.p[0][1] - n.r], [n.p[0][0] + n.r, n.p[0][1] + n.r]]
+        : n.p,
+    ),
+  );
+}
 function sinirKutu(e) {
   const r = e.r || (e.t == 'E' ? Math.max(e.rx, e.ry) : 0);
   let a = 1 / 0,
     b = 1 / 0,
     c = -1 / 0,
     d = -1 / 0;
-  for (const p of e.p) {
+  for (const p of kutuNoktalari(e)) {
     if (p[0] < a) a = p[0];
     if (p[1] < b) b = p[1];
     if (p[0] > c) c = p[0];
@@ -60,7 +78,7 @@ function indeksKur() {
 // İmlecin 12 piksel yakınındaki objeler (D.e sırasıyla)
 function yakindakiler(a, b) {
   const [y, x] = U(a, b),
-    t = 12 / view.k;
+    t = (12 * (typeof dokunmaPay == 'number' ? dokunmaPay : 1)) / view.k;
   const uyar = (e) => {
     const [y1, x1, y2, x2] = sinirKutu(e);
     return y2 >= y - t && y1 <= y + t && x2 >= x - t && x1 <= x + t;

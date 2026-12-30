@@ -41,29 +41,20 @@ const oku = (k) => {
       localStorage.setItem(k, v);
     } catch {}
   };
-const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
-Object.assign(KAYNAK, {
-  topo: [
-    ESRI + 'World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
-    'Esri, HERE, Garmin, © OpenStreetMap katkıcıları',
-  ],
-  sokak: [ESRI + 'World_Street_Map/MapServer/tile/{z}/{y}/{x}', 'Esri, HERE, Garmin, USGS'],
-  arazi: [
-    'https://a.tile.opentopomap.org/{z}/{x}/{y}.png',
-    '© OpenStreetMap, SRTM | © OpenTopoMap (CC-BY-SA)',
-    17,
-  ],
-});
-const ADLAR = {
-  uydu: 'Esri Uydu',
-  sokak: 'Esri Sokak',
-  topo: 'Esri Topoğrafik',
-  harita: 'OpenStreetMap',
-  arazi: 'OpenTopoMap',
-  'g-satellite': 'Google Uydu',
-  'g-roadmap': 'Google Yol',
-  'g-terrain': 'Google Arazi',
-};
+const GOOGLE = [
+  ['g-satellite', 'Google Uydu', 'Uydu'],
+  ['g-roadmap', 'Google Yol', 'Sokak'],
+  ['g-terrain', 'Google Arazi', 'Arazi'],
+].map(([id, ad, grup]) => ({ id, ad, grup, kosul: 'Kendi API anahtarın gerekir' }));
+// AH-01: favoriler ve görünüm ayarı bu tarayıcıda saklanır
+let altTercih = { ozel: [], ust: [], favori: [], saydam: 100, parlak: 100, gri: false };
+try {
+  Object.assign(altTercih, JSON.parse(oku('emvalis-altlik')) || {});
+} catch {}
+Object.assign(altGorunum, { parlak: altTercih.parlak, gri: altTercih.gri, ust: altTercih.ust });
+const altTercihYaz = () => yaz('emvalis-altlik', JSON.stringify(altTercih));
+// önizleme: Ankara çevresinden tek karo (yakınlık 6)
+const onizleme = (k) => !k.oku && k.url?.replace('{z}', 6).replace('{x}', 37).replace('{y}', 24);
 async function google(tur) {
   const key = harita.querySelector('#gkey').value.trim();
   if (!key) throw 'Google için kendi Map Tiles API anahtarınızı girin.';
@@ -105,7 +96,7 @@ async function altlikKur(tur) {
     w = +harita.querySelector('#dil').value;
   if (tur.startsWith('g-')) await google(tur.slice(2));
   yaz('sistem', [d, m, w].join('/'));
-  alt = { src: tur, dat: d, P: tm(d, m, w) };
+  alt = { src: tur, dat: d, P: tm(d, m, w), saydam: altTercih.saydam };
   const yerel = view.x < 3e6;
   if (yerel) {
     const p = alt.P.ileri(39, m);
@@ -119,22 +110,101 @@ function haritaAc() {
   const [d, m, w] = (D.ayar?.sistem || oku('sistem') || 'ITRF/33/3').split('/'),
     sec = (id, l, v) =>
       `<select id="${id}">${l.map((x) => `<option ${x == v ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
-  harita.innerHTML = `<h3>Altlık harita</h3><div>Datum ${sec('dat', ['ITRF', 'ED50'], d)} DOM ${sec('dom', [27, 30, 33, 36, 39, 42, 45], m)} Dilim ${sec('dil', [3, 6], w)}</div><div class="kart">${Object.entries(
-    ADLAR,
-  )
-    .map(([k, a]) => `<button data-h="${k}">${a}</button>`)
-    .join(
-      '',
-    )}</div><p>Google için Map Tiles API anahtarı (yalnızca bu tarayıcıda saklanır, Google ücret alabilir):</p><input id="gkey" type="password" style="width:100%;padding:7px;margin:6px 0"><button id="hkapali">Altlığı kapat</button> <button id="hkapat">Pencereyi kapat</button>`;
+  // bozuk kayıt pencerenin açılmasını engellemez
+  const ozelKartlar = () =>
+    altTercih.ozel.flatMap((k) => {
+      try {
+        return [ozelKart(k)];
+      } catch {
+        return [];
+      }
+    });
+  let kartlar = [];
+  const kart = (k) =>
+      `<div class="alt-kart${(k.ust ? altTercih.ust.includes(k.id) : alt?.src == k.id) ? ' etkin' : ''}"><button type="button" ${k.ust ? `data-u="${k.id}" aria-pressed="${altTercih.ust.includes(k.id)}"` : `data-h="${k.id}"`}>${
+        onizleme(k) ? `<img src="${onizleme(k)}" alt="" loading="lazy" referrerpolicy="strict-origin-when-cross-origin">` : '<i></i>'
+      }<b>${k.ad}</b><small>${k.kosul}</small></button><button type="button" class="yildiz" data-f="${k.id}" aria-pressed="${altTercih.favori.includes(k.id)}" aria-label="${k.ad}: favori">${
+        altTercih.favori.includes(k.id) ? '★' : '☆'
+      }</button>${k.ozel ? `<button type="button" class="sil" data-s="${k.id}" aria-label="${k.ad}: sil">Sil</button>` : ''}</div>`,
+    bolum = (ad, l) => (l.length ? `<h4>${ad}</h4><div class="alt-kartlar">${l.map(kart).join('')}</div>` : ''),
+    kaydir = (id, ad, min, max, v) => `<label>${ad} <input type="range" id="${id}" min="${min}" max="${max}" value="${v}"></label>`;
+  const ciz = () => {
+    kartlar = [...KAYNAKLAR, ...GOOGLE, ...ozelKartlar()];
+    harita.querySelector('#alt-liste').innerHTML =
+      bolum('Favoriler', kartlar.filter((k) => altTercih.favori.includes(k.id))) +
+      ['Sokak', 'Uydu', 'Arazi', 'Sade', 'Üst katman', 'Kendi adreslerim'].map((ad) => bolum(ad, kartlar.filter((k) => k.grup == ad))).join('');
+    for (const i of harita.querySelectorAll('#alt-liste img')) i.onerror = () => i.replaceWith(el('i'));
+    harita.querySelectorAll('[data-h]').forEach(
+      (b) =>
+        (b.onclick = () =>
+          altlikKur(b.dataset.h).catch((x) => {
+            harita.close();
+            bildir(String(x));
+          })),
+    );
+    harita.querySelectorAll('[data-s]').forEach(
+      (b) =>
+        (b.onclick = async () => {
+          const id = b.dataset.s;
+          if (!(await onay('Bu adres listeden silinsin mi?'))) return;
+          altTercih.ozel = altTercih.ozel.filter((k) => k.id != id);
+          altTercih.ust = altGorunum.ust = altTercih.ust.filter((x) => x != id);
+          altTercih.favori = altTercih.favori.filter((x) => x != id);
+          if (alt?.src == id) alt = null;
+          delete KAYNAK[id];
+          altTercihYaz();
+          ciz();
+          draw();
+        }),
+    );
+    harita.querySelectorAll('[data-u]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          const id = b.dataset.u,
+            l = altTercih.ust;
+          altTercih.ust = altGorunum.ust = l.includes(id) ? l.filter((x) => x != id) : [...l, id];
+          altTercihYaz();
+          ciz();
+          draw();
+        }),
+    );
+    harita.querySelectorAll('[data-f]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          const id = b.dataset.f,
+            l = altTercih.favori;
+          altTercih.favori = l.includes(id) ? l.filter((x) => x != id) : [...l, id];
+          altTercihYaz();
+          ciz();
+        }),
+    );
+  };
+  harita.innerHTML = `<h3>Altlık harita</h3><div>Datum ${sec('dat', ['ITRF', 'ED50'], d)} DOM ${sec('dom', [27, 30, 33, 36, 39, 42, 45], m)} Dilim ${sec('dil', [3, 6], w)}</div><div id="alt-liste"></div><div class="alt-ayar"><button type="button" id="oz-ekle">Kendi adresimi ekle</button><button type="button" id="oz-al">Listeyi içe aktar</button><button type="button" id="oz-ver">Listeyi dışa aktar</button></div><div class="alt-ayar">${kaydir('alt-saydam', 'Görünürlük', 10, 100, alt?.saydam ?? altTercih.saydam)}${kaydir('alt-parlak', 'Parlaklık', 40, 160, altTercih.parlak)}<label><input type="checkbox" id="alt-gri"${altTercih.gri ? ' checked' : ''}> Siyah-beyaz</label></div><p>Google için Map Tiles API anahtarı (yalnızca bu tarayıcıda saklanır, Google ücret alabilir):</p><input id="gkey" type="password" style="width:100%;padding:7px;margin:6px 0"><button id="hkapali">Altlığı kapat</button> <button id="hkapat">Pencereyi kapat</button>`;
   harita.querySelector('#gkey').value = oku('gkey') || '';
-  harita.querySelectorAll('[data-h]').forEach(
-    (b) =>
-      (b.onclick = () =>
-        altlikKur(b.dataset.h).catch((x) => {
-          harita.close();
-          bildir(String(x));
-        })),
-  );
+  ciz();
+  const ozelBitti = () => {
+    altTercihYaz();
+    ciz();
+  };
+  harita.querySelector('#oz-ekle').onclick = () =>
+    ozelSor(altTercih.ozel)
+      .then((eklendi) => eklendi && ozelBitti())
+      .catch(bildir);
+  harita.querySelector('#oz-al').onclick = () => ozelIceAl(altTercih.ozel, ozelBitti);
+  harita.querySelector('#oz-ver').onclick = () =>
+    altTercih.ozel.length
+      ? down('altlik-adresleri.json', JSON.stringify(altTercih.ozel.map(({ id, ...k }) => k), null, 2))
+      : bildir('Dışa aktarılacak adres yok.');
+  const ayarla = () => {
+    altTercih.saydam = +harita.querySelector('#alt-saydam').value;
+    altTercih.parlak = +harita.querySelector('#alt-parlak').value;
+    altTercih.gri = harita.querySelector('#alt-gri').checked;
+    Object.assign(altGorunum, { parlak: altTercih.parlak, gri: altTercih.gri });
+    if (alt) alt.saydam = altTercih.saydam;
+    altTercihYaz();
+    draw();
+  };
+  harita.querySelectorAll('.alt-ayar input').forEach((i) => (i.oninput = ayarla));
   harita.querySelector('#hkapali').onclick = () => {
     alt = null;
     raster = null;
@@ -146,17 +216,8 @@ function haritaAc() {
 }
 for (const b of document.querySelectorAll('details button'))
   if (b.textContent == 'Altlık harita') b.onclick = haritaAc;
-function konum() {
-  if (!alt) return haritaAc();
-  navigator.geolocation.getCurrentPosition(
-    (q) => {
-      const p = alt.P.ileri(...datum(q.coords.latitude, q.coords.longitude, 0, 'ITRF', alt.dat));
-      view = { y: p[0], x: p[1], k: 1 };
-      draw();
-    },
-    () => bildir('Konum alınamadı. Tarayıcı iznini kontrol edin.'),
-  );
-}
+// konum gösterimi GPS modülünde (js/harita/gps.js); altlık harita gerekmez
+const konum = () => gpsKonum().catch(bildir);
 const yuzen = document.createElement('div');
 yuzen.id = 'yuzen';
 const bos = document.createElement('div');
@@ -176,6 +237,7 @@ dugme(bos, 'Dosya aç', () => $('#file').click());
 dugme(bos, 'Örnek proje', ornek);
 dugme(bos, 'Altlık harita', haritaAc);
 olay.dinle('cizim-istendi', () => {
-  bos.hidden = !!(D.e.length || alt || raster || pts.length || tool != 'sec');
+  // GA-20: yeni proje açılınca karşılama ekranı kapatılır (bos.dataset.kapali)
+  bos.hidden = !!(D.e.length || alt || raster || pts.length || tool != 'sec' || bos.dataset.kapali);
 });
 draw();

@@ -73,6 +73,22 @@ function tabakaBirlestir(adlar, hedef) {
   refresh();
 }
 
+async function tabakalariSil(adlar) {
+  const s = new Set(D.ly.filter((l) => adlar.has(l.n) && !l.kilit).map((l) => l.n));
+  if (!s.size) return bildir('Kilitli tabaka silinemez.');
+  // en az bir donmamış tabaka kalmalı
+  if (!D.ly.some((l) => !s.has(l.n) && !l.don)) return bildir('Donmamış en az bir tabaka kalmalı.');
+  if (D.e.some((e) => s.has(e.layer) && kilitliNokta(e))) return bildir('Tabakada kilitli nokta var, silinemez.');
+  const n = D.e.filter((e) => s.has(e.layer)).length;
+  if (!(await onay(`${s.size} tabaka ve ${n} obje silinsin mi?`))) return;
+  tabakaDegis(() => {
+    D.ly = D.ly.filter((l) => !s.has(l.n));
+    D.e = D.e.filter((e) => !s.has(e.layer));
+    // etkin tabaka silindiyse donmamış olana geç
+    if (s.has(cur)) cur = D.ly.find((l) => !l.don).n;
+  });
+}
+
 olay.dinle('tabakalar-once', () => {
   // donmuş tabaka hiçbir yoldan görünür olamaz
   for (const l of D.ly) if (l.don) l.v = false;
@@ -166,7 +182,7 @@ function yoneticiCiz() {
       l.n + (l.n == cur ? ' (etkin)' : ''),
       l.grp || '',
       D.e.filter((e) => e.layer == l.n).length,
-      [l.don ? 'donmuş' : l.v ? 'açık' : 'gizli', l.kilit && 'kilitli'].filter(Boolean).join(', '),
+      [l.don ? 'donmuş' : l.v ? 'açık' : 'gizli', l.kilit && 'kilitli', l.yazdir === false && 'yazdırılmaz'].filter(Boolean).join(', '),
     ])
       r.insertCell().textContent = m;
     for (const a of [['c', null, '#ffffff'], ['tip', Object.keys(DASH), 'düz'], ['kal', [1, 2, 3, 4, 5, 6, 7, 8], 1]])
@@ -276,21 +292,7 @@ function yoneticiCiz() {
       D.ly = bloklar().flat();
     });
   });
-  dugme('Sil', async () => {
-    const s = new Set(D.ly.filter((l) => tSecim.has(l.n) && !l.kilit).map((l) => l.n));
-    if (!s.size) return bildir('Kilitli tabaka silinemez.');
-    // en az bir donmamış tabaka kalmalı
-    if (!D.ly.some((l) => !s.has(l.n) && !l.don)) return bildir('Donmamış en az bir tabaka kalmalı.');
-    if (D.e.some((e) => s.has(e.layer) && kilitliNokta(e))) return bildir('Tabakada kilitli nokta var, silinemez.');
-    const n = D.e.filter((e) => s.has(e.layer)).length;
-    if (!(await onay(`${s.size} tabaka ve ${n} obje silinsin mi?`))) return;
-    tabakaDegis(() => {
-      D.ly = D.ly.filter((l) => !s.has(l.n));
-      D.e = D.e.filter((e) => !s.has(e.layer));
-      // etkin tabaka silindiyse donmamış olana geç
-      if (s.has(cur)) cur = D.ly.find((l) => !l.don).n;
-    });
-  });
+  dugme('Sil', () => tabakalariSil(tSecim));
   const b = document.createElement('button');
   b.id = 'tyonac';
   b.textContent = 'Tabaka yöneticisi';

@@ -58,62 +58,43 @@ const secili = () => {
   return [...sel];
 };
 async function karelaj() {
-  const v = await form('Karelaj (ekrandaki alana)', ['Aralık (m)']);
+  const v = await form('Karelaj (ekrandaki alana)', [
+    'Aralık (m)',
+    { ad: 'Biçim', secenek: ['artı', 'tam çizgi'], deger: 'artı' },
+    { ad: 'Koordinat yazıları', secenek: ['her kesişimde', 'kenarlarda'], deger: 'her kesişimde' },
+  ]);
   if (!v) return;
   const d = num_(v[0]),
     [y0, x0] = U(0, H),
     [y1, x1] = U(W, 0);
   if (!(d > 0) || (((y1 - y0) / d) * (x1 - x0)) / d > 2000) throw 'Aralık çok küçük';
+  const sira = (a, b) => {
+      const l = [];
+      for (let i = Math.ceil(a / d); i * d <= b; i++) l.push(+(i * d).toFixed(3));
+      return l;
+    },
+    Ys = sira(y0, y1),
+    Xs = sira(x0, x1);
+  if (!Ys.length || !Xs.length) throw 'Ekranda karelaj çizgisi yok, aralığı küçültün';
   mark();
   ensure('KARELAJ');
   const r = d / 20,
-    ek = (o) => D.e.push({ layer: 'KARELAJ', ...o });
-  for (let y = Math.ceil(y0 / d) * d; y <= y1; y += d)
-    for (let x = Math.ceil(x0 / d) * d; x <= x1; x += d) {
-      ek({
-        t: 'L',
-        p: [
-          [y - r, x, 0],
-          [y + r, x, 0],
-        ],
-      });
-      ek({
-        t: 'L',
-        p: [
-          [y, x - r, 0],
-          [y, x + r, 0],
-        ],
-      });
-      ek({ t: 'T', p: [[y + r, x + r / 2, 0]], text: `${y} / ${x}` });
-    }
-  refresh();
-}
-async function tara() {
-  const a = secili().filter((e) => e.t == 'L' && e.closed);
-  if (!a.length) throw 'Kapalı alan seçin';
-  const v = await form('Tarama (45°)', ['Çizgi aralığı (m)']);
-  if (!v) return;
-  const d = num_(v[0]) * Math.SQRT2;
-  if (!(d > 0)) throw 'Aralık sıfırdan büyük olmalı';
-  mark();
-  ensure('TARAMA');
-  for (const e of a) {
-    const h = (p) => p[1] - p[0],
-      hs = e.p.map(h),
-      lo = Math.min(...hs),
-      hi = Math.max(...hs);
-    if ((hi - lo) / d > 1000) throw 'Aralık çok küçük';
-    for (let c = lo + d / 2; c < hi; c += d) {
-      const k = [];
-      e.p.forEach((p, i) => {
-        const q = e.p[(i + 1) % e.p.length];
-        if (h(p) <= c != h(q) <= c) k.push(lerp(p, q, (c - h(p)) / (h(q) - h(p))));
-      });
-      k.sort((m, n) => m[0] - n[0]);
-      for (let i = 0; i + 1 < k.length; i += 2)
-        D.e.push({ t: 'L', layer: 'TARAMA', p: [k[i], k[i + 1]] });
-    }
-  }
+    ek = (o) => D.e.push({ layer: 'KARELAJ', ...o }),
+    cizgi = (a, b) => ek({ t: 'L', p: [[...a, 0], [...b, 0]] }),
+    yazi = (y, x, text) => ek({ t: 'T', p: [[y, x, 0]], text });
+  if (v[1] == 'tam çizgi') {
+    for (const y of Ys) cizgi([y, x0], [y, x1]);
+    for (const x of Xs) cizgi([y0, x], [y1, x]);
+  } else
+    for (const y of Ys)
+      for (const x of Xs) {
+        cizgi([y - r, x], [y + r, x]);
+        cizgi([y, x - r], [y, x + r]);
+      }
+  if (v[2] == 'kenarlarda') {
+    for (const y of Ys) yazi(y + r / 2, x0 + r, `Y=${y}`);
+    for (const x of Xs) yazi(y0 + r, x + r / 2, `X=${x}`);
+  } else for (const y of Ys) for (const x of Xs) yazi(y + r, x + r / 2, `${y} / ${x}`);
   refresh();
 }
 async function birlestirCizgi() {
@@ -275,7 +256,6 @@ for (const t of ['DK', 'OL']) {
   bar4.append(b);
 }
 for (const [n, f] of [
-  ['Tarama', tara],
   ['Karelaj', karelaj],
   ['Birleştir', birlestirCizgi],
   ['Patlat', patlat],

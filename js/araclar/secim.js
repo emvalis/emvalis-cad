@@ -33,7 +33,7 @@ function citSecilir(e, cit) {
   const c = kenarlar(cit);
   return secimCizgileri(e).flatMap(kenarlar).some(([a, b]) => c.some(([p, q]) => kenarKes(a, b, p, q)));
 }
-const secilebilirler = () => D.e.filter((e) => layer(e.layer).v && !layer(e.layer).kilit);
+const secilebilirler = () => D.e.filter((e) => layer(e.layer).v && !layer(e.layer).kilit && !e.gizli);
 function secimeEkle(liste) {
   for (const e of liste) for (const x of grupUyeleri(e)) sel.add(x);
 }

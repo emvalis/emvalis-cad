@@ -50,7 +50,7 @@ NOKTA_SON.push((q) => {
 cv.addEventListener('pointermove', (v) => {
   if (!izAcik() || pan) return izDurdur();
   const p = snapped(v.offsetX, v.offsetY);
-  if (!p.s) return izDurdur();
+  if (!p.s || p.hat) return izDurdur();
   if (ayniNokta(p, IZ.aday)) return;
   izDurdur();
   IZ.aday = p;

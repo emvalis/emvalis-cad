@@ -142,9 +142,16 @@ const EK = {
       }),
       fy = K[0] - p[0],
       fx = K[1] - p[1];
+    const denetim = poligonDenetle({ fb, fy, fx, dY: p[0] - A[0], dX: p[1] - A[1], kenarlar: L.map((k) => k[1]) });
+    cizelgeKaydet(
+      'Dayalı poligon',
+      ['Nokta', 'Açı (g)', 'Kenar (m)', 'Y', 'X'],
+      N.map((q, i) => [i == N.length - 1 ? v[4] : `${i + 1}. nokta`, L[i][0].toFixed(4), L[i][1].toFixed(3), f3(q.p[0] + (fy * q.t) / t), f3(q.p[1] + (fx * q.t) / t)]),
+      [`Son noktadaki açı: ${v[3]}g   fY=${f3(fy)}   fX=${f3(fx)}`, ...denetim],
+    );
     if (
       !(await onay(
-        `Açı kapanması: ${(fb * 10000).toFixed(0)} cc\nfY=${f3(fy)} m, fX=${f3(fx)} m\nHata sınırlarını kontrol edin. Noktalar eklensin mi?`,
+        `Açı kapanması: ${(fb * 10000).toFixed(0)} cc\nfY=${f3(fy)} m, fX=${f3(fx)} m\n\n${denetim.join('\n')}\n\nNoktalar eklensin mi?`,
       ))
     )
       return;
@@ -182,6 +189,13 @@ const EK = {
         h += g_ - i + w / L.length;
         return `Nokta ${k + 1}: ${f3(h)}`;
       }).join('\n');
+    let kot = h0;
+    cizelgeKaydet(
+      'Geometrik nivelman',
+      ['Nokta', 'Geri', 'İleri', 'Düzeltme (mm)', 'Kot (m)'],
+      L.map(([g_, i], k) => [k + 1, g_.toFixed(4), i.toFixed(4), ((w / L.length) * 1000).toFixed(1), f3((kot += g_ - i + w / L.length))]),
+      [`Başlangıç kotu: ${f3(h0)}`, t.split('\n')[0]],
+    );
     down('nivelman.txt', t);
     bildir(t);
   },

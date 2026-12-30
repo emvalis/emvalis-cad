@@ -1,0 +1,164 @@
+/* IN-01 Açılış ekranı. Renkler degiskenler.css’ten gelir */
+#acilis {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 16px;
+  background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--vg) 11%, var(--cv)), var(--cv) 68%);
+  color: var(--tx);
+  font: var(--yazi-boyu) var(--yazi-tipi);
+  cursor: pointer;
+  transition: opacity 0.35s;
+}
+#acilis.bitti {
+  opacity: 0;
+  pointer-events: none;
+}
+#acilis svg {
+  width: min(880px, 94vw, 112vh);
+  height: auto;
+  overflow: visible;
+  fill: none;
+  stroke: var(--vg);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#acilis text {
+  fill: var(--tx);
+  stroke: none;
+  font: 12px var(--yazi-tipi);
+  text-anchor: middle;
+}
+#acilis .karelaj {
+  stroke: var(--cz);
+  stroke-width: 0.8;
+  animation: acilis-belir 0.6s both;
+}
+#acilis .karelaj text {
+  font-size: 10px;
+  opacity: 0.55;
+}
+#acilis .alan {
+  fill: var(--vg);
+  stroke: none;
+  opacity: 0.08;
+  animation: acilis-belir 0.8s 1s both;
+}
+#acilis .sinir,
+#acilis .golge {
+  stroke-width: 1.8;
+  stroke-dasharray: 1;
+  animation: acilis-ciz 1.5s 0.1s cubic-bezier(0.45, 0, 0.25, 1) both;
+}
+#acilis .golge {
+  stroke-width: 7;
+  opacity: 0.16;
+}
+#acilis .ag path {
+  stroke-width: 0.8;
+  stroke-opacity: 0.5;
+  stroke-dasharray: 1;
+  animation: acilis-ciz 0.45s calc(1s + var(--g)) both;
+}
+#acilis .nirengi g {
+  animation: acilis-belir 0.3s calc(0.9s + var(--g)) both;
+}
+#acilis .nirengi path {
+  fill: var(--cv);
+  stroke-width: 1.4;
+}
+#acilis .nirengi circle {
+  fill: var(--vg);
+  stroke: none;
+}
+#acilis .nirengi text {
+  paint-order: stroke;
+  stroke: var(--cv);
+  stroke-width: 3px;
+}
+#acilis .hedef {
+  stroke-width: 1.2;
+  animation: acilis-belir 0.3s 0.8s both;
+}
+#acilis .dalga {
+  stroke-width: 1.2;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: acilis-dalga 1.2s 1s ease-out;
+}
+#acilis h1 {
+  margin: 0;
+  font-size: clamp(28px, 4.5vw, 44px);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  animation: acilis-belir 0.7s 0.5s both;
+}
+#acilis .alt {
+  margin-bottom: 6px;
+  opacity: 0.7;
+  font-size: 14px;
+}
+#acilis .olcek {
+  width: min(280px, 70vw);
+  height: 5px;
+  border: 1px solid var(--cz);
+  background: repeating-linear-gradient(90deg, transparent 0 25%, var(--cz) 25% 50%);
+}
+#acilis .olcek i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--vg);
+}
+#acilis p {
+  margin: 0;
+  min-height: 1.4em;
+  max-width: 44ch;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+#acilis button {
+  padding: 7px 16px;
+  cursor: pointer;
+}
+@keyframes acilis-ciz {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+#acilis small {
+  opacity: 0.45;
+}
+@keyframes acilis-dalga {
+  from {
+    opacity: 0.9;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 0;
+    transform: scale(6);
+  }
+}
+@media (max-width: 600px), (max-height: 420px) {
+  #acilis .nirengi text,
+  #acilis .karelaj text {
+    display: none;
+  }
+}
+@keyframes acilis-belir {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #acilis,
+  #acilis * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,281 @@
+/* GA-21: küçük ekran, %125 / %150 ölçek ve dokunmatik uyumu */
+body {
+  height: 100dvh;
+}
+dialog {
+  min-width: min(320px, 94vw);
+  max-width: 96vw;
+  max-height: 94dvh;
+}
+#bos {
+  width: min(440px, 94%);
+  max-height: 96%;
+}
+
+/* kısa ekran (1366×768 %125 / %150, yatay telefon): çizim alanına yer aç */
+@media (max-height: 640px) {
+  #serit {
+    min-height: 0;
+    padding-top: 2px;
+  }
+  #serit .grup small {
+    display: none;
+  }
+  #serit button[data-buyuk] {
+    padding-block: 2px;
+    min-height: 0;
+  }
+  #serit button[data-buyuk] svg {
+    width: 20px;
+    height: 20px;
+  }
+  #sekmeler button {
+    padding-block: 4px;
+  }
+  #islem {
+    height: 26px;
+  }
+  #cmd {
+    padding-block: 2px;
+  }
+  #durum-cubugu {
+    padding-block: 1px;
+  }
+  #sol-serit button {
+    padding-block: 5px;
+    font-size: 11px;
+  }
+  /* yakınlaştırma düğmeleri sığmazsa ikinci sütuna geçer */
+  #yan {
+    top: 4px;
+    right: 4px;
+    max-height: calc(100% - 8px);
+    flex-flow: column wrap-reverse;
+  }
+}
+
+/* dar ekran: çubuklar parmakla yana kaydırılır, sol panel çizimin üstünde açılır */
+@media (max-width: 700px) {
+  header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  header > b,
+  #baslik-proje,
+  #hizli {
+    display: none;
+  }
+  #sagust,
+  #sekmeler {
+    grid-column: 1;
+    justify-self: stretch;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  #sekmeler button {
+    flex: none;
+  }
+  #serit {
+    overflow-x: auto;
+  }
+  #cmd {
+    overflow-x: auto;
+  }
+  #cmd #in {
+    min-width: 150px;
+  }
+  #beta {
+    flex: none;
+  }
+  aside #sol-icerik {
+    width: min(var(--sol-gen), 75vw);
+  }
+}
+
+/* parmakla kullanım: daha büyük hedefler */
+@media (pointer: coarse) {
+  #yan button {
+    width: 38px;
+    height: 38px;
+  }
+  #cmd button,
+  #cmd input,
+  #durum-cubugu :is(select, button) {
+    min-height: 34px;
+  }
+  #sol-tutamak {
+    min-width: 12px;
+    touch-action: none;
+  }
+}
+
+/* GA-22: kişiselleştirme penceresi */
+dialog#kisisel {
+  width: min(420px, 94vw);
+  overflow: hidden auto;
+}
+#kisisel > b,
+#kisisel > small {
+  display: block;
+  margin-top: 10px;
+}
+.ks-satir {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ks-satir span {
+  flex: 1;
+}
+.ks-satir button {
+  margin: 2px 0 0;
+}
+#ks-kisa {
+  max-height: 34vh;
+  overflow: auto;
+}
+#ks-kisa label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 3px 0;
+}
+#ks-kisa input {
+  width: 70px;
+}
+#ks-ileti {
+  color: #c0392b;
+}
+
+/* EK-05: geometri denetimi listesi */
+dialog#denetim {
+  width: min(420px, 94vw);
+  overflow: hidden auto;
+}
+#denetim .satir {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin: 3px 0;
+}
+
+/* EK-07: GPS işaretleri ve paneli */
+main {
+  position: relative;
+}
+#gps-katman {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+#gps-katman > div {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+}
+#gps-katman > [hidden],
+#gps-panel[hidden],
+#gps-katman[hidden] {
+  display: none;
+}
+#gps-imlec {
+  width: 12px;
+  height: 12px;
+  background: #1a73e8;
+  border: 2px solid #fff;
+}
+#gps-halka {
+  background: #1a73e822;
+  border: 1px solid #1a73e8;
+}
+#gps-nisan {
+  width: 20px;
+  height: 20px;
+  border: 3px solid #e53935;
+}
+#gps-panel {
+  position: absolute;
+  right: 56px;
+  bottom: 8px;
+  max-width: min(340px, calc(100% - 64px));
+  padding: 8px;
+  border: 1px solid #8886;
+  border-radius: 8px;
+  background: Canvas;
+  color: CanvasText;
+  font-size: 13px;
+}
+#gps-panel pre {
+  margin: 0 0 6px;
+  white-space: pre-wrap;
+  font-family: inherit;
+}
+#gps-panel button {
+  margin: 2px;
+  min-height: 32px;
+}
+
+/* AH-01: altlık yöneticisi */
+dialog#harita {
+  overflow: hidden auto;
+}
+#harita h4 {
+  margin: 10px 0 4px;
+}
+.alt-kartlar {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+}
+.alt-kart {
+  position: relative;
+}
+#harita .alt-kart > button:is([data-h], [data-u]) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 4px;
+  text-align: left;
+}
+#harita .alt-kart.etkin > button:is([data-h], [data-u]) {
+  outline: 2px solid #1a73e8;
+}
+.alt-kart :is(img, i) {
+  display: block;
+  width: 100%;
+  height: 64px;
+  object-fit: cover;
+  background: #8883;
+}
+.alt-kart :is(b, small) {
+  display: block;
+}
+#harita .alt-kart > .yildiz {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  margin: 0;
+  padding: 2px 7px;
+}
+.alt-ayar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 10px 0;
+}
+.alt-ayar input[type="checkbox"] {
+  width: auto;
+}
+#harita .alt-kart > .sil {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  margin: 0;
+  padding: 2px 7px;
+}
+/* kullanılamayan menü satırı soluk görünür */
+#sag button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

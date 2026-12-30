@@ -50,14 +50,24 @@ for (const b of [...yuzen.children]) {
   rail_.append(b);
 }
 const acik = () => document.documentElement.dataset.tema != 'koyu';
-// renkli zemin seçiliyse ya da koyu temada renkler olduğu gibi kalır
+// çizim zemini koyu mu? (özel renk seçiliyse parlaklığına, değilse temaya bakılır)
+const parlaklik = (r, g_, b) => 0.3 * r + 0.59 * g_ + 0.11 * b;
+const hexRgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+const zeminKoyu = () => (typeof ayar != 'undefined' && ayar.zemin ? parlaklik(...hexRgb(ayar.zemin)) < 128 : !acik());
+// nesne rengini zemine ve Görünüm sekmesindeki renk moduna (GOR.renkModu) göre uyarlar
 window.renk = (c) => {
-  if ((typeof ayar != 'undefined' && ayar.zemin) || !acik()) return c;
-  if (c.toLowerCase() == '#ffffff') return '#000000';
-  const v = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
-  return 0.3 * v[0] + 0.59 * v[1] + 0.11 * v[2] > 140
-    ? 'rgb(' + v.map((n) => (n * 0.55) | 0) + ')'
-    : c;
+  const koyu = zeminKoyu(),
+    mod = typeof GOR == 'object' ? GOR.renkModu : 'renkli';
+  if (mod == 'tek') return koyu ? '#ffffff' : '#000000';
+  if (c.toLowerCase() == '#ffffff' && !koyu) c = '#000000';
+  const v = hexRgb(c),
+    p = parlaklik(...v);
+  if (mod == 'gri') {
+    const t = Math.round(koyu ? Math.max(p, 110) : Math.min(p, 140));
+    return `rgb(${t},${t},${t})`;
+  }
+  // açık zeminde soluk renkler koyulaştırılır
+  return !koyu && p > 140 ? 'rgb(' + v.map((n) => (n * 0.55) | 0) + ')' : c;
 };
 const tb = document.createElement('button');
 function tema(t) {

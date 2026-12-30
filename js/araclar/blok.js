@@ -11,6 +11,41 @@ KARE_EK.push({
 });
 
 // --- Alt nesneleri mutlak konuma çözer (çizim, seçim, DXF ver ve alan/çevre sorgusu ortak kullanır) ---
+// RF: nesneleri [y0, x0, y1, x1] penceresine kırpar. Tamamı içeride olan aynen kalır;
+// sınırı kesen çizgi / eğri çoklu çizgi parçalarına, nokta ve yazı ise yerine göre tutulur
+function pencereyeKirp(liste, [y0, x0, y1, x1]) {
+  const icte = (p) => p[0] >= y0 && p[0] <= y1 && p[1] >= x0 && p[1] <= x1;
+  return liste.flatMap((e) => {
+    if (e.t == 'P' || e.t == 'T' || e.t == 'R' || e.t == 'TB') return icte(e.p[0]) ? [e] : [];
+    const q = [...parcalar(e)];
+    if ((e.closed || e.t == 'C') && String(q[0]) != String(q.at(-1))) q.push(q[0]);
+    if (q.every(icte)) return [e];
+    const out = [];
+    let son = null;
+    for (let i = 1; i < q.length; i++) {
+      const a = q[i - 1],
+        d = [0, 1, 2].map((k) => (q[i][k] || 0) - (a[k] || 0));
+      let t0 = 0,
+        t1 = 1;
+      for (const [p, m] of [[-d[0], a[0] - y0], [d[0], y1 - a[0]], [-d[1], a[1] - x0], [d[1], x1 - a[1]]]) {
+        if (!p) {
+          if (m < 0) t1 = -1;
+        } else if (p < 0) t0 = Math.max(t0, m / p);
+        else t1 = Math.min(t1, m / p);
+      }
+      if (t0 >= t1) {
+        son = null;
+        continue;
+      }
+      const nokta = (t) => d.map((v, k) => (a[k] || 0) + t * v);
+      if (!son || t0 > 0) out.push((son = { t: 'L', layer: e.layer, renk: e.renk, p: [nokta(t0)] }));
+      son.p.push(nokta(t1));
+      if (t1 < 1) son = null;
+    }
+    return out;
+  });
+}
+
 function blokObjeleri(e, derin = 0) {
   const b = D.blok?.[e.blok];
   if (!b || derin > 6) return [];
@@ -75,7 +110,7 @@ function blokObjeleri(e, derin = 0) {
     if (n.tarama) n.tarama = { ...n.tarama, aci: m * n.tarama.aci + (φ * 180) / Math.PI };
     out.push(n);
   }
-  return out;
+  return e.kirp ? pencereyeKirp(out, e.kirp) : out;
 }
 const ETIKET = /\{([^{}\n]+)\}/g;
 // bir blokta (iç bloklar ve tablolar dahil) doldurulacak öznitelik adları
@@ -117,8 +152,8 @@ function blokCiz(e) {
   const vurgu = sel.has(e) ? '#ff2fc0' : null;
   for (const n of blokObjeleri(e)) {
     const l = layer(n.layer);
-    g.strokeStyle = g.fillStyle = vurgu || n.renk || l.c;
-    g.lineWidth = (n.kal || l.kal || 1) + (sel.has(e) ? 1.5 : 0);
+    g.strokeStyle = g.fillStyle = vurgu || (typeof renk == 'function' ? renk(n.renk || l.c) : n.renk || l.c);
+    g.lineWidth = (n.kal || l.kal || 1) + (sel.has(e) ? 1.5 : 0) + (typeof GOR == 'object' && GOR.kalin ? 1.5 : 0);
     g.setLineDash((typeof DASH == 'object' && n.t != 'P' && DASH[n.tip || l.tip]) || []);
     if (n.t == 'P') {
       const [a, b] = S(n.p[0]);
@@ -196,7 +231,7 @@ turKaydet('I', {
 async function blokYap() {
   const s = [...sel];
   if (!s.length) throw 'Önce blok olacak nesneleri seçin';
-  if (s.some(kilitliNokta)) throw 'Seçimde kilitli nokta var; önce kilidi açın';
+  if (s.some(kilitliObje)) throw 'Seçimde kilitli obje var; önce kilidi açın';
   const v = await form('Blok yap', ['Blok adı', 'Taban noktası (Y,X[,Z] veya nokta adı)']);
   if (!v) return;
   const ad = v[0].trim();

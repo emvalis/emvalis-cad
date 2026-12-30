@@ -165,7 +165,7 @@
       t.remove();
       const v = t.value.replace(/\s+$/, '');
       // bu arada geri alma ya da silme olduysa eski objeye yazılmaz
-      if (kaydet_ && v !== metin && D.e.includes(e)) bitir(v);
+      if (kaydet_ && v !== metin && (!e || D.e.includes(e))) bitir(v);
     };
     const bu = () => son_(true);
     kapat = bu;
@@ -184,6 +184,12 @@
     t.focus();
     t.select();
   }
+  // NY-05 yeni yazı: tıklanan yerde çok satırlı kutu (Enter: kaydet, Shift+Enter: yeni satır)
+  ARAC.T = (p) =>
+    setTimeout(() => {
+      const [x, y] = S(p);
+      duzenleyici(null, '', [x, y - 12], 12, true, (v) => v.trim() && add({ t: 'T', p: [p], text: v }));
+    });
   // yakınlaştırınca kutu yerinde kalmasın
   cv.addEventListener('wheel', () => kapat?.());
 

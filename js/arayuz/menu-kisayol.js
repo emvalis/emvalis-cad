@@ -24,7 +24,6 @@ const MENU = {
     'Elips',
     'Elips yayı',
     'Ölçülendir',
-    'Tarama',
     'Karelaj',
   ],
   Düzenle: [

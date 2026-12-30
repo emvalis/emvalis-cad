@@ -85,7 +85,7 @@ cv.onpointerdown = (v) => {
   if (e && !kilitliNokta(e) && v.button == 0 && !v.shiftKey) {
     const i = e.p.findIndex((p) => {
       const [a, b] = S(p);
-      return Math.hypot(a - v.offsetX, b - v.offsetY) < 7;
+      return Math.hypot(a - v.offsetX, b - v.offsetY) < 7 * dokunmaPay;
     });
     if (i >= 0) {
       surukle = { e, i, once: false, bas: [v.offsetX, v.offsetY] };

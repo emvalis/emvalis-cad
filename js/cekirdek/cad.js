@@ -103,6 +103,7 @@ function setTool(t) {
   draw();
 }
 const S = (p) => [(p[0] - view.y) * view.k + W / 2, H / 2 - (p[1] - view.x) * view.k];
+let dokunmaPay = 1; // dokunmatikte tıklama toleransı büyür (js/arayuz/dokunma.js)
 const U = (a, b) => [view.y + (a - W / 2) / view.k, view.x + (H / 2 - b) / view.k, 0];
 const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 const semt = (a, b) => ((Math.atan2(b[0] - a[0], b[1] - a[1]) * 200) / Math.PI + 400) % 400;
@@ -141,11 +142,15 @@ function add(o) {
   D.e.push({ layer: cur, ...o });
   refresh();
 }
+// kilitli tabakadaki obje ve kilitli nokta değiştirilemez (seçimden sonra kilitlense de)
+const kilitliObje = (e) => !!layer(e.layer).kilit || kilitliNokta(e);
 function del() {
   if (!sel.size) return;
-  const kalan = [...sel].filter(kilitliNokta);
-  mark();
-  D.e = D.e.filter((e) => !sel.has(e) || kilitliNokta(e));
+  const kalan = [...sel].filter(kilitliObje);
+  if (kalan.length < sel.size) {
+    mark();
+    D.e = D.e.filter((e) => !sel.has(e) || kilitliObje(e));
+  }
   sel.clear();
   refresh();
   kilitUyar(kalan.length);
@@ -222,6 +227,7 @@ function path(e) {
   else if (e.t == 'A') g.arc(...S(e.p[0]), e.r * view.k, -e.a0, -e.a1, true);
 }
 function disarida(e) {
+  if (e.gizli) return true; // GA-13: Referanslar ağacından kapatılan resim
   if (e.t == 'T') return false;
   if (TUR[e.t]?.disarida) return TUR[e.t].disarida(e);
   const r = (e.r || 0) * view.k + 60;
@@ -278,35 +284,52 @@ function ciz() {
   if (typeof altlikCiz == 'function') altlikCiz();
   olay.yay('altlik-cizildi');
   for (const e of D.e) if (e.t == 'R' && layer(e.layer).v && !disarida(e)) resimCiz(e);
+  // büyük çizimde üst üste binecek nokta yazıları atlanır: ekranın her gözünde bir nokta yazılır (PF)
+  const yazili = D.e.length > 5000 ? new Set() : null;
+  const isaretler = new Map();
+  // renk uyarlaması kare boyunca her renk için bir kez hesaplanır
+  const uyarli = new Map(),
+    renkAl = (c) => uyarli.get(c) || (uyarli.set(c, renk(c)), uyarli.get(c));
   for (const e of D.e) {
     const l = layer(e.layer);
     if (!l.v || disarida(e)) continue;
+    g.globalAlpha = (l.saydam ?? 100) / 100; // referans tabakasının saydamlığı
     g.strokeStyle = g.fillStyle = sel.has(e)
       ? '#ff2fc0'
       : typeof renk == 'function'
-        ? renk(e.renk || l.c)
+        ? renkAl(e.renk || l.c)
         : e.renk || l.c;
-    g.lineWidth = (e.kal || l.kal || 1) + (sel.has(e) ? 1.5 : 0);
+    g.lineWidth = (e.kal || l.kal || 1) + (sel.has(e) ? 1.5 : 0) + (typeof GOR == 'object' && GOR.kalin ? 1.5 : 0);
     g.setLineDash((typeof DASH == 'object' && e.t != 'P' && DASH[e.tip || l.tip]) || []);
     if (e.t == 'P') {
       const [a, b] = S(e.p[0]);
-      g.beginPath();
-      g.moveTo(a - 4, b);
-      g.lineTo(a + 4, b);
-      g.moveTo(a, b - 4);
-      g.lineTo(a, b + 4);
-      g.stroke();
+      // büyük çizimde artı işaretleri biçimine göre biriktirilip döngüden sonra bir kerede çizilir
+      let yol = g;
+      if (yazili) {
+        const bicim = `${g.strokeStyle}|${g.lineWidth}|${g.globalAlpha}`;
+        yol = isaretler.get(bicim);
+        if (!yol) isaretler.set(bicim, (yol = new Path2D()));
+      } else g.beginPath();
+      yol.moveTo(a - 4, b);
+      yol.lineTo(a + 4, b);
+      yol.moveTo(a, b - 4);
+      yol.lineTo(a, b + 4);
+      if (!yazili) g.stroke();
       if (e.kilit) {
         g.beginPath();
         g.arc(a, b, 6, 0, TAU);
         g.stroke();
       }
-      g.save();
-      g.font = NG.boy + 'px sans-serif';
-      [NG.ad && e.name, NG.kot && (e.p[0][2] || 0).toFixed(2), NG.kod && e.kod, NG.acik && e.acik]
-        .filter(Boolean)
-        .forEach((t, i) => g.fillText(t, a + NG.dx, b + NG.dy + i * NG.boy));
-      g.restore();
+      const goz = yazili && `${Math.floor(a / 64)},${Math.floor(b / (NG.boy * 3))}`;
+      if (!goz || sel.has(e) || !yazili.has(goz)) {
+        yazili?.add(goz);
+        g.save();
+        g.font = NG.boy + 'px sans-serif';
+        [NG.ad && e.name, NG.kot && (e.p[0][2] || 0).toFixed(2), NG.kod && e.kod, NG.acik && e.acik]
+          .filter(Boolean)
+          .forEach((t, i) => g.fillText(t, a + NG.dx, b + NG.dy + i * NG.boy));
+        g.restore();
+      }
       if (e.sem && typeof SEM == 'object') {
         g.save();
         g.translate(a, b);
@@ -332,12 +355,16 @@ function ciz() {
       g.restore();
     } else {
       path(e);
-      g.stroke();
+      // GA-11: alan sınırı gizliyken seçili alan yine çizilir
+      const gor = typeof GOR == 'object' ? GOR : null;
+      if (!gor || gor.sinir || !e.closed || sel.has(e)) g.stroke();
+      if (gor?.cizgiKotu && e.t == 'L') cizgiKotuCiz(e);
       if (e.olcu)
         for (const o of olcuObjeleri(e))
           if (o.t == 'T') yaziCiz(o);
-      if (e.tarama) taramaCiz(e);
-      for (const o of liderObjeleri(e)) {
+      if (e.tarama && gor?.tarama !== false) taramaCiz(e);
+      // lider.js henüz yüklenmeden de çizim yapılabilir
+      for (const o of typeof liderObjeleri == 'function' ? liderObjeleri(e) : []) {
         if (o.t == 'L') {
           path(o);
           g.stroke();
@@ -351,7 +378,7 @@ function ciz() {
         }
       }
       const et = etiket(e);
-      if (et) {
+      if (et && gor?.alanAdi !== false) {
         g.save();
         g.textAlign = 'center';
         g.font = '12px sans-serif';
@@ -361,6 +388,14 @@ function ciz() {
     }
   }
   g.setLineDash([]);
+  for (const [bicim, yol] of isaretler) {
+    const [c, kalin, saydam] = bicim.split('|');
+    g.strokeStyle = c;
+    g.lineWidth = +kalin;
+    g.globalAlpha = +saydam;
+    g.stroke(yol);
+  }
+  g.globalAlpha = 1;
   g.lineWidth = 1;
   if (mouse && pts.length) {
     g.strokeStyle = '#7ee0c0';
@@ -451,14 +486,14 @@ function info() {
 function objeVur(e, a, b) {
   if (e.t == 'P' || e.t == 'T') {
     const s = S(e.p[0]);
-    return Math.hypot(s[0] - a, s[1] - b) < 9;
+    return Math.hypot(s[0] - a, s[1] - b) < 9 * dokunmaPay;
   }
   path(e);
-  g.lineWidth = 10;
+  g.lineWidth = 10 * dokunmaPay;
   return g.isPointInStroke(a * devicePixelRatio, b * devicePixelRatio);
 }
 function hit(a, b) {
-  const secilebilir = (e) => layer(e.layer).v && !layer(e.layer).kilit;
+  const secilebilir = (e) => layer(e.layer).v && !layer(e.layer).kilit && !e.gizli;
   for (let i = D.e.length - 1; i >= 0; i--) {
     const e = D.e[i],
       vur = TUR[e.t]?.vur || objeVur;
@@ -588,7 +623,7 @@ function transform(f, k = 1, ang = (a) => a, flip = false, copy = false) {
   const out = [];
   let atlanan = 0;
   for (const e of sel) {
-    if (!copy && kilitliNokta(e)) {
+    if (!copy && kilitliObje(e)) {
       atlanan++;
       continue;
     }
@@ -720,13 +755,19 @@ function near(q, p) {
   }
   return best;
 }
-function offset(e, p) {
+function offset(e, p, taraf) {
   if (e.r) {
-    const r = e.r + (dist(e.p[0], p) > e.r ? od : -od);
+    const r = e.r + ((taraf ? taraf > 0 : dist(e.p[0], p) > e.r) ? od : -od);
     return r > 0 ? { ...structuredClone(e), r, grup: undefined } : null;
   }
+  if (e.t == 'XL') {
+    const [a, b] = e.p,
+      yan = taraf || near(e.p, p).side || 1,
+      [ux, uy] = sonsuzYon(e.p);
+    return { ...structuredClone(e), p: [a, b].map((q) => [q[0] - uy * od * yan, q[1] + ux * od * yan, q[2]]), grup: undefined };
+  }
   if (e.t != 'L') return null;
-  const side = near(verts(e), p).side || 1,
+  const side = taraf || near(verts(e), p).side || 1,
     q = e.p.filter((v, i) => !i || dist(v, e.p[i - 1]) > 1e-9),
     n = q.length;
   if (n < 2) return null;
@@ -967,7 +1008,10 @@ function sigdir() {
   };
   draw();
 }
+// CSV’de formül gibi başlayan hücre (ör. içe alınan nokta adı) Excel’de çalışmasın; sayılar değişmez
+const csvGuvenli = (t) => t.replace(/(^\ufeff?|;|\n)("?)(?=[=@\t]|[+-](?![\d.,]+(?:[;"\r\n]|$)))/g, "$1$2'");
 function down(name, text) {
+  if (/\.csv$/i.test(name) && typeof text == 'string') text = csvGuvenli(text);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text]));
   a.download = name;
@@ -1342,4 +1386,4 @@ new ResizeObserver(() => {
 }).observe(cv);
 layers();
 setTool('sec');
-kayitAc();
+const kayitHazirSoz = kayitAc(); // açılış ekranı bekler

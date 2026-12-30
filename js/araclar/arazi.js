@@ -120,30 +120,6 @@ async function yuvarlat() {
   e.p.splice(i, 1, ...yay);
   refresh();
 }
-let ara = null;
-cv.addEventListener(
-  'touchmove',
-  (v) => {
-    if (v.touches.length != 2) return;
-    v.preventDefault();
-    const r = cv.getBoundingClientRect(),
-      [a, b] = v.touches,
-      x = (a.clientX + b.clientX) / 2 - r.left,
-      y = (a.clientY + b.clientY) / 2 - r.top,
-      d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-    if (ara) {
-      const p = U(x, y),
-        f = d / ara;
-      view.k *= f;
-      view.y = p[0] + (view.y - p[0]) / f;
-      view.x = p[1] + (view.x - p[1]) / f;
-      draw();
-    }
-    ara = d;
-  },
-  { passive: false },
-);
-cv.addEventListener('touchend', () => (ara = null));
 for (const [n, f] of [
   ['Eşyükselti', esyukselti],
   ['Elips', elips],

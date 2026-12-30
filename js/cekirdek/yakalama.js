@@ -4,6 +4,7 @@ const yakinObjeler = (a, b) => yakindakiler(a, b).filter((e) => layer(e.layer).v
 const yakalandi = (p) => {
   const r = [...p];
   r.s = 1;
+  if (p.hat) r.hat = p.hat; // uzantı / paralel kılavuzu
   return r;
 };
 // adaylardan imlece m pikselden yakın olan en iyisi
@@ -28,17 +29,19 @@ function kesisimBul(obj, a, b) {
     if (e.t != 'L') continue;
     const q = verts(e);
     for (let i = 1; i < q.length; i++)
-      if (near([q[i - 1], q[i]], u).d * view.k < 10) s.push([q[i - 1], q[i]]);
+      if (near([q[i - 1], q[i]], u).d * view.k < 10) s.push([q[i - 1], q[i], e, i, q.length - 1]);
   }
+  const aday = [];
   for (let i = 0; i < s.length && i < 20; i++)
     for (let j = i + 1; j < s.length && j < 20; j++) {
-      const t = cross(...s[i], { t: 'L', p: s[j] })[0];
-      if (t >= 0 && t <= 1) {
-        const p = lerp(...s[i], t);
-        if (enIyi([p], a, b)) return p;
-      }
+      // aynı çizginin ardışık parçalarının ortak köşesi kesişim değildir (“Uç” yakalar)
+      const [, , e, k, n] = s[i],
+        ara = Math.abs(k - s[j][3]);
+      if (YAK.uc && e === s[j][2] && (ara == 1 || (e.closed && ara == n - 1))) continue;
+      const t = cross(s[i][0], s[i][1], { t: 'L', p: [s[j][0], s[j][1]] })[0];
+      if (t >= 0 && t <= 1) aday.push(lerp(s[i][0], s[i][1], t));
     }
-  return null;
+  return enIyi(aday, a, b);
 }
 
 function ucOrtaMerkez(obj) {
@@ -98,7 +101,7 @@ function yayTegetDik(obj) {
 function enYakin(obj, a, b) {
   const u = U(a, b);
   let en = null,
-    m = 10 / view.k;
+    m = (10 * dokunmaPay) / view.k;
   for (const e of obj) {
     let p = null;
     if (e.t == 'L') {
@@ -120,6 +123,7 @@ function enYakin(obj, a, b) {
 
 // eklentiler için: ek yakalama noktaları (önce denenir) ve bulunan noktaya son işlem
 const YAKALAMA_EK = [], // (a, b) => nokta | null
+  YAKALAMA_SON = [], // obje yakalaması bulunamazsa denenir: (a, b) => nokta | null
   NOKTA_SON = []; // (nokta) => nokta; kayıt sırasıyla uygulanır
 function objeYakala(a, b) {
   if (!snap) return null;
@@ -127,17 +131,38 @@ function objeYakala(a, b) {
     const p = f(a, b);
     if (p) return p;
   }
-  const obj = yakinObjeler(a, b).flatMap(halkaObjeleri);
+  const obj = yakinObjeler(a, b).filter((e) => !e.gizli).flatMap(yakalamaAc).flatMap(halkaObjeleri).map((e) => (e.t == 'XL' ? TUR.XL.sinir(e) : e));
   return (
     (YAK.kes && kesisimBul(obj, a, b)) ||
     enIyi(ucOrtaMerkez(obj), a, b) ||
     yayTegetDik(obj).find((p) => enIyi([p], a, b)) ||
     (YAK.yakin && enYakin(obj, a, b)) ||
-    null
+    sonYakalama(a, b)
   );
+}
+function sonYakalama(a, b) {
+  for (const f of YAKALAMA_SON) {
+    const p = f(a, b);
+    if (p) return p;
+  }
+  return null;
+}
+
+// blok içindeki kenar ve köşeler de yakalanır; blok nesnesi ekleme noktası için listede kalır.
+// Açılım saklanır: her imleç hareketinde yeniden hesaplanmaz
+const blokAcilimi = new WeakMap();
+let cizimSurumu = 0;
+olay.dinle('degisti', () => cizimSurumu++);
+function yakalamaAc(e) {
+  if (e.t != 'I') return [e];
+  const anahtar = [cizimSurumu, e.blok, e.p[0], e.sx, e.sy, e.rot].join();
+  let k = blokAcilimi.get(e);
+  if (k?.anahtar != anahtar) blokAcilimi.set(e, (k = { anahtar, liste: [e, ...blokObjeleri(e)] }));
+  return k.liste;
 }
 
 function snapped(a, b) {
+  if (tool == 'BB' || tool == 'AB') return U(a, b); // obje seçilir: nokta / ızgara yakalaması yok
   if (tool == 'ES' && pts.length < 2) return U(a, b); // bu aşamada ham nokta gerekir
   const p = tool != 'AL' && !['AB', 'CB', 'CU', 'IF', 'YI', 'UC'].includes(tool) && objeYakala(a, b),
     r = p ? yakalandi(p) : U(a, b),

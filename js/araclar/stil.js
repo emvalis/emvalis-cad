@@ -36,8 +36,8 @@ function yaziOku([h, font, hiza, gen]) {
   return { h: Math.max(0, num_(h)), font, hiza, gen: g_ };
 }
 async function yaziStili() {
-  const s = [...sel].filter((e) => e.t == 'T');
-  if (!s.length) throw 'Önce yazı seçin';
+  const s = [...sel].filter((e) => e.t == 'T' && !kilitliObje(e));
+  if (!s.length) throw 'Önce kilitli olmayan bir yazı seçin';
   const v = await form(`Yazı stili (${s.length} yazı)`, yaziAlanlari(s[0]));
   if (!v) return;
   const o = yaziOku(v);
@@ -92,6 +92,8 @@ async function noktaGorunumu() {
     refresh();
   }
   draw();
+  // Görünüm sekmesindeki işaret kutuları da güncellensin
+  sekme(sekmeler.querySelector('.etkin')?.textContent || 'Giriş');
 }
 
 komutEkle('Düzenle', 'Obje stili', objeStili, 'Düzenle', 'Stil');

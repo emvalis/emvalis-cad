@@ -2,8 +2,8 @@
 async function duzgunCokgen() {
   const v = await form('Düzgün çokgen', [
     { ad: 'Merkez (Y,X[,Z] veya nokta adı)' },
-    { ad: 'Kenar sayısı', deger: 6 },
-    { ad: 'Yarıçap (m)', deger: 10 },
+    { ad: 'Kenar sayısı', deger: 6, hatirla: (v) => Number.isInteger(sayi(v)) && sayi(v) >= 3 },
+    { ad: 'Yarıçap (m)', deger: 10, hatirla: (v) => sayi(v) > 0 },
   ]);
   if (!v) return;
   const m = nokta(v[0]),

@@ -8,5 +8,3 @@
 - Derlemede başka Rust paketleri de vardır (ahash, byteorder, dlmalloc, encoding_rs, hashbrown, indexmap, itoa, js-sys, web-time); her biri kendi açık kaynak lisansıyla dağıtılır.
 
 Projenin geri kalanı MIT lisanslıdır; bu klasördeki kütüphaneler kendi lisanslarında kalır.
-
-Yeniden üretmek için: `npm pack dwgdxf@2.1.0`, paketi açın, `python3 arac/dwgdxf-gom.py package/dist/wasm`

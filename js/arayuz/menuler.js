@@ -89,7 +89,6 @@ const DUZEN = {
     'Yazı',
     '|',
     'Ölçülendir',
-    'Tarama',
     'Karelaj',
     'Nokta sembolü',
   ],

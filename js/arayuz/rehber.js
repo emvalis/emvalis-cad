@@ -98,7 +98,7 @@ function rehber() {
   secBar.append(el('b', { textContent: `${n} seçili` }));
   const l = ['Taşı', 'Kopyala', 'Döndür', 'Sil'];
   if (n == 1) l.push('Özellikler');
-  if (kapali) l.push('Kenar ve alan yaz', 'Tarama');
+  if (kapali) l.push('Kenar ve alan yaz', 'Tara');
   if (kapali == 1 && n == 1) l.push('İfraz (alana göre)');
   if (kapali == 2 && n == 2) l.push('Tevhit');
   for (const k of l) secBar.append(dg(k, () => komutCalistir(k)));
