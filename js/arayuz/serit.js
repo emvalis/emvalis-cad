@@ -48,7 +48,7 @@ const SERIT = {
     Raporlama: ['Kenar ve alan yaz', 'Köşe noktası üret', 'Alan raporu', 'Eşyükselti'],
   },
   Rapor: {
-    'Netcad raporları': ['Koordinat çizelgesi*', 'Alan hesap cetveli*', 'Alan krokisi*'],
+    'Hazır raporlar': ['Koordinat çizelgesi*', 'Alan hesap cetveli*', 'Alan krokisi*'],
     Parsel: ['Kenar ve alan yaz*', 'Köşe noktası üret*'],
   },
   Araçlar: {

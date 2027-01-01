@@ -75,6 +75,9 @@ function modelKur(noktalar, kiriklar, sinir, delikler) {
     // kotsuz sınır yalnız kırpmak için kullanılır
     if (kapali && k.some((p) => bul(p) < 0 && !p[2])) continue;
     const id = k.map((p) => {
+      const j = bul(p);
+      // aynı yerde farklı kot sessizce yutulmasın
+      if (j >= 0 && p[2] && P[j][2] && Math.abs(p[2] - P[j][2]) > 0.001) throw `Kırık çizgi köşesi ile nokta kotu uyuşmuyor: Y ${p[0].toFixed(3)}, X ${p[1].toFixed(3)}`;
       if (bul(p) < 0 && !p[2]) throw 'Kırık çizgide kotsuz köşe var';
       return ekleP(p);
     });
@@ -94,7 +97,7 @@ function modelKur(noktalar, kiriklar, sinir, delikler) {
   const parca = zorunlu.flatMap(([a, b]) => {
     const l = dist(P[a], P[b]),
       ara = P.map((p, i) => [i, ((p[0] - P[a][0]) * (P[b][0] - P[a][0]) + (p[1] - P[a][1]) * (P[b][1] - P[a][1])) / l / l])
-        .filter(([i, t]) => t > 0 && t < 1 && Math.abs(taraf(P[a], P[b], P[i])) / l < 0.001)
+        .filter(([i, t]) => i != a && i != b && t > 0 && t < 1 && Math.abs(taraf(P[a], P[b], P[i])) / l < 0.001)
         .sort((x, y) => x[1] - y[1]),
       z = [a, ...ara.map((x) => x[0]), b];
     return z.slice(1).map((v, i) => [z[i], v]);
@@ -137,7 +140,7 @@ async function modelOlustur() {
   if (!v) return;
   const T = modelKur(P, kirik, sinir[0]?.p, sinir[0]?.delik);
   mark();
-  layer(v[0]).c = '#808080';
+  if (!D.ly.some((l) => l.n == v[0])) D.ly.push({ n: v[0], c: '#808080', v: true });
   D.e = D.e.filter((e) => !(e.ucgen && e.layer == v[0]));
   D.e.push(...T.map((p) => ({ t: 'L', closed: true, ucgen: true, layer: v[0], p: p.map((q) => [...q]) })));
   sel.clear();

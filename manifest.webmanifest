@@ -1,0 +1,1 @@
+{ "name": "Emvalis CAD (Beta)", "short_name": "Emvalis CAD", "start_url": "./", "display": "standalone", "background_color": "#14202b", "theme_color": "#14202b", "icons": [{ "src": "simge.svg", "sizes": "any", "type": "image/svg+xml" }] }

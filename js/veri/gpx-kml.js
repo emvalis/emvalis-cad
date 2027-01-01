@@ -17,6 +17,8 @@ function kmlOzellikleri(metin, tabaka) {
     const klasor = pm.parentElement?.localName == 'Folder' ? xmlYazi(pm.parentElement, 'name') : '',
       ozellik = { tabaka: klasor || tabaka, ad: xmlYazi(pm, 'name'), aciklama: xmlYazi(pm, 'description') },
       f = (type, coordinates) => ({ properties: ozellik, geometry: { type, coordinates } });
+    for (const d of xmlBul(pm, 'Data')) ozellik[d.getAttribute('name')] ??= xmlYazi(d, 'value');
+    for (const d of xmlBul(pm, 'SimpleData')) ozellik[d.getAttribute('name')] ??= d.textContent.trim();
     return [
       ...xmlBul(pm, 'Point').map((g) => koor(g)).filter((c) => c.length).map((c) => f('Point', c[0])),
       ...xmlBul(pm, 'LineString').map((g) => koor(g)).filter((c) => c.length > 1).map((c) => f('LineString', c)),

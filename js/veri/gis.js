@@ -24,6 +24,19 @@ function geoNesneleri(wgs) {
       };
     });
 }
+// VA-03 TKGM parsel sorgu alanları programın parsel özniteliklerine çevrilir
+function parselOz(o) {
+  const k = Object.fromEntries(Object.entries(o).map(([a, d]) => [a.toLowerCase().replace(/[\s_]/g, ''), d])),
+    al = (...adlar) => String(adlar.map((a) => k[a]).find((d) => d != null && d !== '') ?? '').trim(),
+    ada = al('adano', 'ada'),
+    parsel = al('parselno', 'parsel');
+  if (!parsel) return null;
+  const metin = al('tapualani', 'alan'),
+    alan = +(metin.includes(',') ? metin.replace(/\./g, '').replace(',', '.') : metin);
+  return Object.fromEntries(
+    Object.entries({ ada, parsel, mahalle: al('mahallead', 'mahalle'), pafta: al('pafta'), nitelik: al('nitelik'), tapu_alani: alan > 0 ? alan : '' }).filter(([, d]) => d !== ''),
+  );
+}
 // hedef: coğrafi koordinatlı veri için proje sistemi
 function geoAl(liste, hedef, tabakaAdi) {
   const yeni = [];
@@ -44,9 +57,10 @@ function geoAl(liste, hedef, tabakaAdi) {
     const { type: t, coordinates: c } = g_;
     if (t == 'GeometryCollection') return g_.geometries.forEach((h) => ekle(h, o));
     if (t.startsWith('Multi')) return c.forEach((k) => ekle({ type: t.slice(5), coordinates: k }, o));
-    const oz = Object.fromEntries(Object.entries(o).filter(([k]) => !TABAN_OZ.includes(k.toLowerCase()))),
+    const parsel = t == 'Polygon' && parselOz(o),
+      oz = { ...Object.fromEntries(Object.entries(o).filter(([k]) => !TABAN_OZ.includes(k.toLowerCase()))), ...parsel },
       al = (k) => o[k] ?? o[k.toUpperCase()],
-      ortak = { layer: String(al('tabaka') || tabakaAdi), ...(Object.keys(oz).length && { oz }), ...(al('kod') && { kod: String(al('kod')) }) };
+      ortak = { layer: String(al('tabaka') || (parsel ? 'PARSEL' : tabakaAdi)), ...(Object.keys(oz).length && { oz }), ...(al('kod') && { kod: String(al('kod')) }) };
     if (t == 'Point') {
       const p = don(c);
       if (!p[2] && +al('kot')) p[2] = +al('kot');

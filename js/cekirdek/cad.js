@@ -1309,7 +1309,7 @@ $('#open').onclick = () => $('#file').click();
 $('#file').onchange = async (v) => {
   const f = v.target.files[0];
   if (!f) return;
-  const buf = await f.arrayBuffer();
+  const buf = await dosyaOku(f);
   let t;
   const dxfMi = /\.(dxf|dwg)$/i.test(f.name);
   if (/\.dwg$/i.test(f.name)) {
